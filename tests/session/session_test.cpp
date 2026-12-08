@@ -31,14 +31,14 @@ protected:
         n.kind = kind;
         n.data_source = est::core::DataSource::TestFixture;
         n.rule_set_code = "ISSF_10M_AIR_PISTOL";
-        n.rule_set_version = "2023.1";
+        n.rule_set_version = "2023.2";
         return n;
     }
 
     /// Records a VALID fixture shot (sighter or match) at (x, y), scored by the engine.
     void shoot(std::int64_t session, double x, double y, bool sighter = false) {
         auto& c = db_->connection();
-        const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.1").target;
+        const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.2").target;
         const auto score = est::scoring::score_shot(spec, x, y);
         est::data::Statement next(c,
                                   "SELECT COALESCE(MAX(shot_number), 0) + 1 FROM shots "
@@ -131,7 +131,7 @@ TEST_F(SessionTest, CreateStoresRuleSetOnceAndStartsInPreparation) {
     ASSERT_TRUE(s.step());
     EXPECT_EQ(s.column_int64(0), 0);  // still unverified, and stored as such
     EXPECT_EQ(s.column_text(1),
-              est::rules::builtin_rule_set_text("ISSF_10M_AIR_PISTOL", "2023.1"));
+              est::rules::builtin_rule_set_text("ISSF_10M_AIR_PISTOL", "2023.2"));
     EXPECT_EQ(audit_rows("CREATE"), 3);  // athlete + two sessions
 }
 
@@ -225,7 +225,7 @@ TEST_F(SessionTest, SummaryCountsOnlyScoredMatchShots) {
     shoot(id, 0.0, 0.0, true);  // sighter 10.9: not in totals
     int expected_tenths = 0;
     int expected_integer = 0;
-    const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.1").target;
+    const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.2").target;
     for (int i = 0; i < 12; ++i) {
         const double x = i * 3.0;
         shoot(id, x, 0.0);

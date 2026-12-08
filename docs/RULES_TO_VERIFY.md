@@ -15,6 +15,11 @@ checked before Phase 3 values are marked verified.
 | Pellet diameter | 4.5 mm | Verified (pistol rule 8.4.3.5) |
 | Shot exactly on a decimal boundary | Not decided | To verify |
 | Air pistol qualification | 60 shots, 75 min with EST (pistol rule 8.11) | Verified (2023) |
+| Qualification scoring | Pistol in full rings; rifle in decimals (rule 6.3.3.2) | Verified (2023) |
+| Qualification tie-break, pistol | Inner tens, then last series backwards, then last shots backwards | To verify (rule 6.15 text not read) |
+| Qualification tie-break, rifle | Last series backwards, then last shots backwards (decimal totals) | To verify (rule 6.15 text not read) |
+| Ties still level after every tie-break | Shown as equal rank, flagged `tied`, left to the jury | To verify |
 | Finals formats | — | To verify against current rules |
-| Sighting shots after the first match shot | Not allowed in qualification and finals; allowed in training (`sighters_allowed`) | To verify (extra sighters after a malfunction or interruption need a referee override, Phase 6) |
+| Sighting shots after the first match shot | Not allowed in qualification and finals; allowed in training (`sighters_allowed`) | To verify (extra sighters after a malfunction or interruption need a referee override) |
 | Shots fired while a match is paused or before it starts | Stored as INVALID with the reason, not scored | To verify against the current rules on shots outside firing time |
+| Referee corrections | Rescore at a measured position, mark invalid, or accept an INVALID shot; append-only with reason and referee | Workflow to verify against the jury rules |

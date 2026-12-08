@@ -12,7 +12,7 @@ using nlohmann::json;
 const std::set<std::string> kKnownKeys = {
     "format",      "code",          "version",   "discipline",       "verified",
     "sources",     "open_questions", "projectile_diameter_mm",       "boundary_rule",
-    "max_decimal", "rings_mm",      "inner_ten", "black_diameter_mm"};
+    "max_decimal", "rings_mm",      "inner_ten", "black_diameter_mm", "qualification"};
 
 [[noreturn]] void fail(const std::string& message) {
     throw RuleSetError("invalid rule set: " + message);
@@ -57,6 +57,59 @@ scoring::Discipline parse_discipline(const std::string& text) {
 }
 
 }  // namespace
+
+QualificationFormat parse_qualification(const json& q) {
+    if (!q.is_object()) {
+        fail("'qualification' must be an object");
+    }
+    for (const auto& [key, value] : q.items()) {
+        if (key != "shots" && key != "series_size" && key != "scoring" && key != "tie_break") {
+            fail("unknown field 'qualification." + key + "'");
+        }
+    }
+    QualificationFormat f;
+    const json& shots = required(q, "shots");
+    const json& series = required(q, "series_size");
+    if (!shots.is_number_integer() || !series.is_number_integer() || shots.get<int>() <= 0 ||
+        series.get<int>() <= 0 || shots.get<int>() % series.get<int>() != 0) {
+        fail("qualification shots and series_size must be positive integers, shots a "
+             "multiple of series_size");
+    }
+    f.shots = shots.get<int>();
+    f.series_size = series.get<int>();
+    const std::string scoring_text = required_string(q, "scoring");
+    if (scoring_text == "INTEGER") {
+        f.scoring = QualificationScoring::Integer;
+    } else if (scoring_text == "DECIMAL") {
+        f.scoring = QualificationScoring::Decimal;
+    } else {
+        fail("qualification scoring must be INTEGER or DECIMAL");
+    }
+    const json& ties = required(q, "tie_break");
+    if (!ties.is_array()) {
+        fail("'qualification.tie_break' must be an array");
+    }
+    for (const json& t : ties) {
+        const std::string step = t.is_string() ? t.get<std::string>() : std::string();
+        TieBreak tb{};
+        if (step == "INNER_TENS") {
+            tb = TieBreak::InnerTens;
+        } else if (step == "SERIES_BACKWARDS") {
+            tb = TieBreak::SeriesBackwards;
+        } else if (step == "SHOTS_BACKWARDS") {
+            tb = TieBreak::ShotsBackwards;
+        } else {
+            fail("unknown tie_break step '" + step + "'");
+        }
+        for (TieBreak seen : f.tie_break) {
+            if (seen == tb) {
+                fail("tie_break step '" + step + "' is listed twice");
+            }
+        }
+        f.tie_break.push_back(tb);
+    }
+    return f;
+}
 
 RuleSet parse_rule_set(std::string_view json_text) {
     json doc;
@@ -182,6 +235,9 @@ RuleSet parse_rule_set(std::string_view json_text) {
         spec = scoring::validated(std::move(spec));
     } catch (const scoring::TargetSpecError& error) {
         fail(error.what());
+    }
+    if (doc.contains("qualification")) {
+        set.qualification = parse_qualification(doc["qualification"]);
     }
     return set;
 }

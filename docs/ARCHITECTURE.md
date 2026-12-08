@@ -26,7 +26,7 @@ Roadmap" (shared in the project). This file is the short version that lives with
 | `libs/proto` (`est::proto`) | Implemented (v1) | Frame format, CRC-32, messages, duplicate detection; see PROTOCOL.md |
 | `libs/sim` (`est::sim`) | Implemented (v1) | Physical forward model of an acoustic target (SIMULATION data only) |
 | `libs/pipeline` (`est::pipeline`) | Implemented (v1) | Device registration; one transaction per shot: raw event, localization, score, numbering; duplicate and conflict detection |
-| `libs/session` (`est::session`) | Implemented (v1) | Athletes, session state machine (PREPARATION → RUNNING ⇄ PAUSED → COMPLETED, ABORTED), rule-set traceability, audit log, session summary |
+| `libs/session` (`est::session`) | Implemented (v1) | Athletes, session state machine (PREPARATION → RUNNING ⇄ PAUSED → COMPLETED, ABORTED), rule-set traceability, audit log, session summary; referee corrections (append-only, latest wins); competitions, entries and qualification ranking with rule-set tie-breaks |
 | `libs/device` (`est::device`) | Implemented (v1) | Qt 6 Network: `TargetLink` (TCP, watchdog, backoff), `StationService` (ack only after commit), `DiscoveryListener` (UDP beacons), `SimulatedTarget` |
 | `libs/app` (`est::app`) | Implemented (v1) | `StationController` and `ShotListModel`: everything one station's screen needs, Qt Core only, tested headless against the simulator |
 | `apps/est-desktop` | Implemented (v1) | Qt Quick UI: target view drawn from the rule set, shot list, totals, session controls, permanent SIMULATION / unverified-rules / uncalibrated banners |

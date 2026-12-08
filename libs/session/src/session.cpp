@@ -3,6 +3,8 @@
 #include <map>
 
 #include "audit.hpp"
+#include "rule_store.hpp"
+#include "est/session/corrections.hpp"
 #include "est/rules/rule_set.hpp"
 
 namespace est::session {
@@ -10,9 +12,10 @@ namespace {
 
 std::string now_text() { return core::to_iso8601(core::UtcTimestamp::now()); }
 
-/// Returns the id of the stored rule set, inserting the built-in text the first time.
-/// A stored rule set whose text differs from the built-in one with the same code and
-/// version is refused: rule values must never change without a new version.
+}  // namespace
+
+namespace detail {
+
 std::int64_t ensure_rule_set(data::Connection& c, const rules::RuleSet& set,
                              std::string_view text) {
     data::Statement find(c, "SELECT id, content_json FROM rule_sets WHERE code = ? AND version = ?");
@@ -45,6 +48,10 @@ std::int64_t ensure_rule_set(data::Connection& c, const rules::RuleSet& set,
         .run();
     return c.last_insert_rowid();
 }
+
+}  // namespace detail
+
+namespace {
 
 scoring::Discipline discipline_from_text(const std::string& text) {
     if (text == scoring::to_string(scoring::Discipline::AirRifle10m)) {
@@ -146,7 +153,29 @@ std::int64_t create_session(data::Database& db, const NewSession& in, std::strin
             throw SessionError("athlete " + std::to_string(in.athlete_id) + " does not exist");
         }
     }
-    const std::int64_t rule_set_id = ensure_rule_set(c, *set, text);
+    if (in.competition_id) {
+        data::Statement comp(c,
+                             "SELECT r.code, r.version, co.data_source, (SELECT COUNT(*) FROM "
+                             "competition_entries WHERE competition_id = co.id AND "
+                             "athlete_id = ?) FROM competitions co LEFT JOIN rule_sets r ON "
+                             "r.id = co.rule_set_id WHERE co.id = ?");
+        comp.bind(1, in.athlete_id).bind(2, *in.competition_id);
+        if (!comp.step()) {
+            throw SessionError("competition " + std::to_string(*in.competition_id) +
+                               " does not exist");
+        }
+        if (comp.is_null(0) || comp.column_text(0) != in.rule_set_code ||
+            comp.column_text(1) != in.rule_set_version) {
+            throw SessionError("the session's rule set differs from the competition's");
+        }
+        if (comp.is_null(2) || comp.column_text(2) != core::to_string(in.data_source)) {
+            throw SessionError("the session's data source differs from the competition's");
+        }
+        if (comp.column_int64(3) == 0) {
+            throw SessionError("the athlete is not entered in this competition");
+        }
+    }
+    const std::int64_t rule_set_id = detail::ensure_rule_set(c, *set, text);
     data::Statement s(c,
                       "INSERT INTO sessions(kind, discipline, athlete_id, device_id, "
                       "competition_id, rule_set_id, data_source, state, planned_shots, "
@@ -277,39 +306,28 @@ bool sighters_allowed(data::Database& db, std::int64_t session_id) {
 SessionSummary summarize(data::Database& db, std::int64_t session_id) {
     const SessionInfo info = get_session(db, session_id);
     SessionSummary out;
-    data::Statement s(db.connection(),
-                      "SELECT is_sighter, series_number, validation_status, decimal_tenths, "
-                      "integer_score, inner_ten FROM shots WHERE session_id = ? "
-                      "ORDER BY is_sighter, shot_number");
-    s.bind(1, session_id);
     std::map<int, SeriesTotal> series;
-    while (s.step()) {
-        const bool sighter = s.column_int64(0) == 1;
-        const int series_number = static_cast<int>(s.column_int64(1));
-        const std::string status = s.column_text(2);
-        if (status == "INVALID") {
-            ++out.invalid_shots;
-        }
-        if (sighter) {
+    for (const EffectiveShot& shot : effective_shots(db, session_id)) {
+        const bool invalid = shot.validation_status == "INVALID";
+        out.invalid_shots += invalid ? 1 : 0;
+        if (shot.sighter) {
             ++out.sighters;
             continue;
         }
         ++out.match_shots;
-        if (status == "INVALID") {
+        if (invalid || !shot.decimal_tenths || !shot.integer_score) {
             continue;
         }
-        const int decimal = static_cast<int>(s.column_int64(3));
-        const int integer = static_cast<int>(s.column_int64(4));
         ++out.scored_shots;
-        out.boundary_uncertain += status == "BOUNDARY_UNCERTAIN" ? 1 : 0;
-        out.decimal_tenths += decimal;
-        out.integer_total += integer;
-        out.inner_tens += s.column_int64(5) == 1 ? 1 : 0;
-        auto& t = series[series_number];
-        t.series = series_number;
+        out.boundary_uncertain += shot.validation_status == "BOUNDARY_UNCERTAIN" ? 1 : 0;
+        out.decimal_tenths += *shot.decimal_tenths;
+        out.integer_total += *shot.integer_score;
+        out.inner_tens += shot.inner_ten ? 1 : 0;
+        auto& t = series[shot.series_number];
+        t.series = shot.series_number;
         ++t.shots;
-        t.decimal_tenths += decimal;
-        t.integer_total += integer;
+        t.decimal_tenths += *shot.decimal_tenths;
+        t.integer_total += *shot.integer_score;
     }
     for (const auto& [number, total] : series) {
         out.series.push_back(total);

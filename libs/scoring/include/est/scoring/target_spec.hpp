@@ -36,7 +36,7 @@ struct InnerTenSpec {
 /// Built by est::rules from a versioned, cited rule-set file; never hard-coded in callers.
 struct TargetSpec {
     std::string code;     ///< e.g. "ISSF_10M_AIR_PISTOL"
-    std::string version;  ///< e.g. "2023.1"
+    std::string version;  ///< e.g. "2023.2"
     Discipline discipline = Discipline::AirPistol10m;
     bool verified = false;  ///< false while any value is still marked to-verify
     std::vector<std::string> citations;
