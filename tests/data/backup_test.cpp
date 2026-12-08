@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <fstream>
+
 #include "est/data/database.hpp"
 #include "test_support.hpp"
 
@@ -50,7 +52,7 @@ TEST(Backup, ManagerRotatesOldestBeyondKeepCount) {
 
 TEST(Backup, ManagerIgnoresUnrelatedFiles) {
     est::test::TempDir dir;
-    { std::FILE* f = std::fopen((dir.path() / "notes.txt").string().c_str(), "w"); std::fclose(f); }
+    std::ofstream(dir.path() / "notes.txt") << "unrelated";
     auto db = Database::open(":memory:");
     BackupManager manager(dir.path(), 1);
     manager.create(db.connection(), "a");
