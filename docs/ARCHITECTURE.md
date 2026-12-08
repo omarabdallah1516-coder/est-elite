@@ -20,7 +20,8 @@ Roadmap" (shared in the project). This file is the short version that lives with
 | --- | --- | --- |
 | `libs/core` (`est::core`) | Started | Units, data sources, timestamps; later geometry, scoring, statistics |
 | `libs/data` (`est::data`) | Implemented (v1) | SQLite connection, migrations, transactions, backups |
-| `est-rules` | Phase 3 | Versioned rule sets with citations |
+| `libs/scoring` (`est::scoring`) | Implemented (v1) | Target geometry, decimal/integer/inner-ten scoring, score uncertainty range, shot statistics |
+| `libs/rules` (`est::rules`) | Implemented (v1) | Versioned, cited rule-set JSON files embedded at build time, strict parser and validation |
 | `est-locate` | Phase 4 | Signal processing, TDOA solver, uncertainty, calibration |
 | `est-proto` | Phase 4 | Frame format, CRC, encoding; shared with firmware |
 | `est-device` | Phase 4 | Discovery, connection health, store-and-forward |
@@ -43,3 +44,19 @@ Modules are added when their phase starts, not as empty placeholders.
 - Integrity rules enforced by triggers: shots immutable and undeletable; shot data source
   must equal session data source; no shots in completed sessions; completed sessions
   cannot reopen; raw measurements, corrections and audit log are append-only.
+
+## Scoring
+
+- Rule sets live in `libs/rules/rulesets/*.json`: ring diameters, projectile diameter,
+  inner-ten method, maximum decimal, sources and open questions. Code never hard-codes
+  ring sizes. A rule set with open questions cannot be marked verified.
+- Scoring radius of ring k = ring diameter / 2 + projectile radius. The integer score is
+  the highest ring the projectile reaches (touching scores higher). Each ring's span is
+  split into ten equal decimal zones (rule 6.3.3.1); the 10 ring's span runs from the
+  centre, capped at 10.9.
+- `score_range` reports the scores reachable within a measurement uncertainty and flags
+  boundary-uncertain shots; the stored score is never altered by that flag.
+- The reference dataset `tests/reference/scoring_reference.csv` (2,022 cases at every
+  ring and decimal line, on the line and 0.001 mm / 0.000001 mm either side) is produced
+  by an independent exact-arithmetic Python implementation:
+  `python3 tools/reference/generate_scoring_reference.py tests/reference/scoring_reference.csv`.
