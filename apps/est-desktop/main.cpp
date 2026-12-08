@@ -12,6 +12,10 @@
 #include "est/app/station_controller.hpp"
 
 int main(int argc, char* argv[]) {
+    // One look on every platform (the native Windows style depends on the OS theme).
+    if (qEnvironmentVariableIsEmpty("QT_QUICK_CONTROLS_STYLE")) {
+        qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");
+    }
     QGuiApplication app(argc, argv);
     QGuiApplication::setOrganizationName(QStringLiteral("EST ELITE"));
     QGuiApplication::setApplicationName(QStringLiteral("EST ELITE"));

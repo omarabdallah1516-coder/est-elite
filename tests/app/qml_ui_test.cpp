@@ -5,6 +5,7 @@
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QQmlApplicationEngine>
+#include <QQmlError>
 #include <QQuickItem>
 #include <QQuickWindow>
 
@@ -22,12 +23,6 @@ namespace {
 QStringList& qml_warnings() {
     static QStringList list;
     return list;
-}
-
-void collect(QtMsgType type, const QMessageLogContext&, const QString& message) {
-    if (type != QtDebugMsg && type != QtInfoMsg) {
-        qml_warnings().push_back(message);
-    }
 }
 
 bool wait_for(const std::function<bool()>& done, int timeout_ms = 5000) {
@@ -69,9 +64,15 @@ TEST(QmlUi, LoadsWithoutWarningsAndRunsASessionThroughItsControls) {
     o.discovery_port = 0;
     est::app::StationController controller(o);
 
+    // Only QML errors count (binding, type and reference errors), not platform log
+    // messages such as missing fonts on the offscreen platform.
     qml_warnings().clear();
-    qInstallMessageHandler(collect);
     QQmlApplicationEngine engine;
+    QObject::connect(&engine, &QQmlEngine::warnings, [](const QList<QQmlError>& errors) {
+        for (const QQmlError& e : errors) {
+            qml_warnings().push_back(e.toString());
+        }
+    });
     engine.setInitialProperties({{QStringLiteral("controller"), QVariant::fromValue(&controller)}});
     engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     ASSERT_EQ(engine.rootObjects().size(), 1) << qml_warnings().join('\n').toStdString();
@@ -134,12 +135,12 @@ TEST(QmlUi, LoadsWithoutWarningsAndRunsASessionThroughItsControls) {
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCoreApplication::processEvents();
 
-    qInstallMessageHandler(nullptr);
     EXPECT_TRUE(qml_warnings().isEmpty()) << qml_warnings().join('\n').toStdString();
 }
 
 int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
+    qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");  // same style as the application
     QGuiApplication app(argc, argv);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
