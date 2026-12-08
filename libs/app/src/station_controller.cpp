@@ -8,18 +8,24 @@
 
 #include "est/rules/rule_set.hpp"
 #include "est/session/athletes.hpp"
+#include "est/session/competition.hpp"
+#include "est/session/corrections.hpp"
 
 namespace est::app {
 namespace {
 
 QString q(const std::string& s) { return QString::fromStdString(s); }
 
-data::Database open_database(const StationController::Options& o) {
+std::shared_ptr<data::Database> open_database(const StationController::Options& o) {
+    if (o.database) {
+        return o.database;
+    }
     data::DatabaseOptions options;
     if (!o.backup_directory.isEmpty()) {
         options.backup_directory = std::filesystem::path(o.backup_directory.toStdU16String());
     }
-    return data::Database::open(o.database_path.toStdString(), options);
+    return std::make_shared<data::Database>(
+        data::Database::open(o.database_path.toStdString(), options));
 }
 
 }  // namespace
@@ -27,17 +33,21 @@ data::Database open_database(const StationController::Options& o) {
 StationController::StationController(Options options, QObject* parent)
     : QObject(parent),
       options_(std::move(options)),
-      db_(std::make_unique<data::Database>(open_database(options_))) {
-    connect(&discovery_, &device::DiscoveryListener::targetFound, this,
+      db_(open_database(options_)) {
+    if (options_.discovery) {
+        discovery_ = options_.discovery;
+    }
+    connect(discovery_, &device::DiscoveryListener::targetFound, this,
             &StationController::discoveredChanged);
-    connect(&discovery_, &device::DiscoveryListener::targetChanged, this,
+    connect(discovery_, &device::DiscoveryListener::targetChanged, this,
             &StationController::discoveredChanged);
-    connect(&discovery_, &device::DiscoveryListener::targetLost, this,
+    connect(discovery_, &device::DiscoveryListener::targetLost, this,
             &StationController::discoveredChanged);
-    if (options_.discovery_port != 0 && !discovery_.start(options_.discovery_port)) {
+    if (!options_.discovery && options_.discovery_port != 0 &&
+        !own_discovery_.start(options_.discovery_port)) {
         last_problem_ = QStringLiteral("discovery unavailable on UDP port %1: %2")
                             .arg(options_.discovery_port)
-                            .arg(discovery_.errorString());
+                            .arg(own_discovery_.errorString());
     }
 }
 
@@ -114,6 +124,11 @@ void StationController::disconnectTarget() {
     emit connectionChanged();
 }
 
+void StationController::refuseTarget(const QString& reason) {
+    disconnectTarget();
+    fail(reason);
+}
+
 QString StationController::connectionState() const {
     if (!station_) {
         return QStringLiteral("Disconnected");
@@ -140,7 +155,7 @@ bool StationController::simulatedTarget() const {
 
 QVariantList StationController::discoveredTargets() const {
     QVariantList out;
-    for (const auto& t : discovery_.targets()) {
+    for (const auto& t : discovery_->targets()) {
         QVariantMap m;
         m[QStringLiteral("deviceId")] = q(t.beacon.device_id);
         m[QStringLiteral("host")] = t.address.toString();
@@ -222,11 +237,59 @@ bool StationController::startSession(qint64 athlete_id, const QString& kind,
         n.planned_shots = planned_shots;
     }
     n.device_id = station_->deviceId();
+    std::int64_t id = 0;
     try {
-        const auto id = session::create_session(*db_, n, options_.actor.toStdString());
+        id = session::create_session(*db_, n, options_.actor.toStdString());
+    } catch (const std::exception& e) {
+        return fail(QString::fromUtf8(e.what()));
+    }
+    competition_id_.reset();
+    return beginSession(id);
+}
+
+bool StationController::startQualification(qint64 entry_id) {
+    clearError();
+    if (session_ && (session_->state == session::SessionState::Running ||
+                     session_->state == session::SessionState::Paused)) {
+        return fail(QStringLiteral("a session is already in progress"));
+    }
+    if (!targetOnline()) {
+        return fail(QStringLiteral("connect to a target first"));
+    }
+    std::int64_t id = 0;
+    std::int64_t competition = 0;
+    try {
+        const session::EntryInfo entry = session::get_entry(*db_, entry_id);
+        const core::DataSource target_source = pipeline::data_source_for(hello_->kind);
+        if (entry.data_source != target_source) {
+            return fail(QStringLiteral("this competition records %1 shots but the target "
+                                       "delivers %2 shots")
+                            .arg(QString::fromUtf8(core::to_string(entry.data_source).data()),
+                                 QString::fromUtf8(core::to_string(target_source).data())));
+        }
+        id = session::create_qualification_session(*db_, entry_id, options_.actor.toStdString(),
+                                                   station_->deviceId());
+        competition = entry.competition_id;
+    } catch (const std::exception& e) {
+        return fail(QString::fromUtf8(e.what()));
+    }
+    if (!beginSession(id)) {
+        return false;
+    }
+    competition_id_ = competition;
+    emit sessionChanged();
+    return true;
+}
+
+bool StationController::beginSession(std::int64_t id) {
+    try {
         session_ = session::apply_event(*db_, id, session::SessionEvent::Start,
                                         options_.actor.toStdString());
-        target_ = &rules::find_builtin(n.rule_set_code, n.rule_set_version).target;
+        target_ = &rules::find_builtin(session_->rule_set_code, session_->rule_set_version).target;
+        const auto athlete = session::find_athlete(*db_, session_->athlete_id);
+        athlete_name_ = athlete ? q(athlete->last_name) + QStringLiteral(", ") +
+                                      q(athlete->first_name)
+                                : QString();
     } catch (const std::exception& e) {
         return fail(QString::fromUtf8(e.what()));
     }
@@ -306,6 +369,71 @@ QString StationController::sessionState() const {
 
 QString StationController::sessionKind() const {
     return session_ ? QString::fromUtf8(session::to_string(session_->kind).data()) : QString();
+}
+
+QString StationController::athleteName() const {
+    return session_ ? athlete_name_ : QString();
+}
+
+qint64 StationController::competitionId() const {
+    return session_ && competition_id_ ? *competition_id_ : 0;
+}
+
+bool StationController::correctShot(int row, const QString& action, double x_mm, double y_mm,
+                                    const QString& referee, const QString& reason) {
+    clearError();
+    if (!session_) {
+        return fail(QStringLiteral("no session"));
+    }
+    if (row < 0 || row >= shots_.rowCount()) {
+        return fail(QStringLiteral("choose a shot"));
+    }
+    session::CorrectionRequest request;
+    request.shot_id = shots_.items()[static_cast<std::size_t>(row)].shot_id;
+    if (action == QStringLiteral("RESCORE")) {
+        request.action = session::CorrectionAction::RescoreAtPosition;
+        request.x_mm = x_mm;
+        request.y_mm = y_mm;
+    } else if (action == QStringLiteral("INVALID")) {
+        request.action = session::CorrectionAction::MarkInvalid;
+    } else if (action == QStringLiteral("ACCEPT")) {
+        request.action = session::CorrectionAction::Accept;
+    } else {
+        return fail(QStringLiteral("unknown correction %1").arg(action));
+    }
+    request.operator_name = referee.trimmed().toStdString();
+    request.reason = reason.trimmed().toStdString();
+    try {
+        (void)session::correct_shot(*db_, request);
+        for (const auto& shot : session::effective_shots(*db_, session_->id)) {
+            if (shot.shot_id == request.shot_id) {
+                shots_.applyCorrection(shot);
+            }
+        }
+    } catch (const std::exception& e) {
+        return fail(QString::fromUtf8(e.what()));
+    }
+    refreshSummary();
+    return true;
+}
+
+QVariantList StationController::correctionHistory(int row) const {
+    QVariantList out;
+    if (row < 0 || row >= shots_.rowCount()) {
+        return out;
+    }
+    for (const auto& c :
+         session::correction_history(*db_, shots_.items()[static_cast<std::size_t>(row)].shot_id)) {
+        QVariantMap m;
+        m[QStringLiteral("at")] = q(c.corrected_at);
+        m[QStringLiteral("referee")] = q(c.operator_name);
+        m[QStringLiteral("reason")] = q(c.reason);
+        m[QStringLiteral("status")] = q(c.new_status);
+        m[QStringLiteral("score")] =
+            c.new_decimal_tenths ? format_tenths(*c.new_decimal_tenths) : QStringLiteral("—");
+        out.push_back(m);
+    }
+    return out;
 }
 
 QString StationController::dataSource() const {

@@ -33,6 +33,8 @@ QVariant ShotListModel::data(const QModelIndex& index, int role) const {
         case StatusRole: return it.status;
         case ReasonRole: return it.reason;
         case UncertaintyRole: return it.uncertainty_mm;
+        case ShotIdRole: return static_cast<qint64>(it.shot_id);
+        case CorrectionsRole: return it.corrections;
         default: return {};
     }
 }
@@ -43,11 +45,13 @@ QHash<int, QByteArray> ShotListModel::roleNames() const {
             {DecimalRole, "decimalTenths"}, {InnerTenRole, "innerTen"},
             {XRole, "xMm"},               {YRole, "yMm"},
             {LocatedRole, "located"},     {StatusRole, "status"},
-            {ReasonRole, "reason"},       {UncertaintyRole, "uncertaintyMm"}};
+            {ReasonRole, "reason"},       {UncertaintyRole, "uncertaintyMm"},
+            {ShotIdRole, "shotId"},       {CorrectionsRole, "corrections"}};
 }
 
 void ShotListModel::append(const pipeline::IngestResult& r, bool sighter) {
     Item it;
+    it.shot_id = r.shot_id;
     it.number = r.shot_number;
     it.sighter = sighter;
     it.series = r.series_number;
@@ -73,6 +77,33 @@ void ShotListModel::append(const pipeline::IngestResult& r, bool sighter) {
     items_.push_back(std::move(it));
     endInsertRows();
     emit countChanged();
+}
+
+void ShotListModel::applyCorrection(const session::EffectiveShot& shot) {
+    for (std::size_t i = 0; i < items_.size(); ++i) {
+        Item& it = items_[i];
+        if (it.shot_id != shot.shot_id) {
+            continue;
+        }
+        const bool moved = shot.x_mm && shot.y_mm &&
+                           (!it.located || *shot.x_mm != it.x_mm || *shot.y_mm != it.y_mm);
+        it.located = shot.x_mm && shot.y_mm;
+        if (it.located) {
+            it.x_mm = *shot.x_mm;
+            it.y_mm = *shot.y_mm;
+        }
+        if (moved) {
+            it.uncertainty_mm = 0.0;  // measured by the referee, not by the target
+        }
+        it.decimal_tenths = shot.decimal_tenths ? *shot.decimal_tenths : -1;
+        it.inner_ten = shot.inner_ten;
+        it.status = QString::fromStdString(shot.validation_status);
+        it.reason = shot.reason ? QString::fromStdString(*shot.reason) : QString();
+        it.corrections = shot.correction_count;
+        const QModelIndex index = this->index(static_cast<int>(i));
+        emit dataChanged(index, index);
+        return;
+    }
 }
 
 void ShotListModel::clear() {

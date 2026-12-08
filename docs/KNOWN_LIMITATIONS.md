@@ -31,14 +31,17 @@ enforced (the software refuses) or reported (status, flag or log message).
   firmware must persist the counter (see `PROTOCOL.md`).
 - Ingest runs on the thread that owns the connection. At the expected rate (one shot
   every few seconds per target) this is fine; it has not been load-tested with many
-  targets yet (Phase 6).
+  targets yet (two simulated targets tested together).
 - The link has no authentication or encryption; it is meant for an isolated range
   network. Discovery beacons can be spoofed on that network; they only suggest an
   address and never bypass the Hello and data-source checks.
 
 ## Desktop app (Phase 5)
 
-- One station per window. Multiple targets and competition views come in Phase 6.
+- Stations are added in the window each time the app starts; the number of stations and
+  their target addresses are not remembered yet.
+- A target can serve one station at a time; a second station that connects to the same
+  device id is disconnected with a message.
 - Sensor positions use a nominal 200 mm square until calibration profiles can be
   recorded from the app; the UI says so in a permanent banner.
 - The operator recorded in the audit log is the operating-system user name; there are
@@ -62,4 +65,4 @@ enforced (the software refuses) or reported (status, flag or log message).
   every tie-break share a rank and are flagged `tied` for the jury; there is no automatic
   shoot-off.
 - Finals, start lists across relays and team events are not implemented yet.
-- The desktop app does not show corrections or rankings yet (Phase 6b).
+- Live results show the qualification only; finals are not implemented yet (Phase 6c).

@@ -2,6 +2,10 @@
 add_library(est_app
     src/shot_list_model.cpp
     src/station_controller.cpp
+    src/competition_controller.cpp
+    src/range_controller.cpp
+    include/est/app/competition_controller.hpp
+    include/est/app/range_controller.hpp
     include/est/app/shot_list_model.hpp
     include/est/app/station_controller.hpp)
 add_library(est::app ALIAS est_app)

@@ -140,6 +140,34 @@ std::int64_t create_competition(data::Database& db, const NewCompetition& in,
     return id;
 }
 
+std::vector<CompetitionInfo> list_competitions(data::Database& db) {
+    data::Statement s(db.connection(),
+                      "SELECT co.id, co.name, co.venue, r.code, r.version, co.data_source, "
+                      "(SELECT COUNT(*) FROM competition_entries e WHERE e.competition_id = "
+                      "co.id) FROM competitions co JOIN rule_sets r ON r.id = co.rule_set_id "
+                      "WHERE co.data_source IS NOT NULL ORDER BY co.id DESC");
+    std::vector<CompetitionInfo> out;
+    while (s.step()) {
+        CompetitionInfo info;
+        info.id = s.column_int64(0);
+        info.name = s.column_text(1);
+        if (!s.is_null(2)) {
+            info.venue = s.column_text(2);
+        }
+        info.rule_set_code = s.column_text(3);
+        info.rule_set_version = s.column_text(4);
+        const auto source = core::data_source_from_string(s.column_text(5));
+        if (!source) {
+            throw SessionError("competition " + std::to_string(info.id) +
+                               " has an unknown data source");
+        }
+        info.data_source = *source;
+        info.entries = static_cast<int>(s.column_int64(6));
+        out.push_back(std::move(info));
+    }
+    return out;
+}
+
 std::int64_t add_entry(data::Database& db, std::int64_t competition_id, std::int64_t athlete_id,
                        int relay, int firing_point, std::optional<std::string> bib,
                        std::string_view actor) {
@@ -194,8 +222,30 @@ std::int64_t add_entry(data::Database& db, std::int64_t competition_id, std::int
     return id;
 }
 
+EntryInfo get_entry(data::Database& db, std::int64_t entry_id) {
+    data::Statement s(db.connection(),
+                      "SELECT e.competition_id, e.athlete_id, co.data_source FROM "
+                      "competition_entries e JOIN competitions co ON co.id = e.competition_id "
+                      "WHERE e.id = ?");
+    s.bind(1, entry_id);
+    if (!s.step()) {
+        throw SessionError("entry " + std::to_string(entry_id) + " does not exist");
+    }
+    EntryInfo info;
+    info.entry_id = entry_id;
+    info.competition_id = s.column_int64(0);
+    info.athlete_id = s.column_int64(1);
+    const auto source = core::data_source_from_string(s.is_null(2) ? "" : s.column_text(2));
+    if (!source) {
+        throw SessionError("competition has no data source");
+    }
+    info.data_source = *source;
+    return info;
+}
+
 std::int64_t create_qualification_session(data::Database& db, std::int64_t entry_id,
-                                          std::string_view actor) {
+                                          std::string_view actor,
+                                          std::optional<std::int64_t> device_id) {
     auto& c = db.connection();
     std::int64_t competition_id = 0;
     std::int64_t athlete_id = 0;
@@ -229,6 +279,7 @@ std::int64_t create_qualification_session(data::Database& db, std::int64_t entry
     n.rule_set_version = r.version;
     n.planned_shots = r.format.shots;
     n.competition_id = competition_id;
+    n.device_id = device_id;
     return create_session(db, n, actor);
 }
 

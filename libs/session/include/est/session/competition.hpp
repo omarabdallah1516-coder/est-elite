@@ -25,6 +25,20 @@ struct NewCompetition {
 std::int64_t create_competition(data::Database& db, const NewCompetition& competition,
                                 std::string_view actor);
 
+struct CompetitionInfo {
+    std::int64_t id = 0;
+    std::string name;
+    std::optional<std::string> venue;
+    std::string rule_set_code;
+    std::string rule_set_version;
+    core::DataSource data_source = core::DataSource::RealHardware;
+    int entries = 0;
+};
+
+/// Competitions that have a rule set and data source (created by create_competition),
+/// newest first.
+[[nodiscard]] std::vector<CompetitionInfo> list_competitions(data::Database& db);
+
 /// Enters an athlete on a relay and firing point (audited). Each athlete once per
 /// competition, each relay/firing point once. Throws SessionError / ValidationError.
 std::int64_t add_entry(data::Database& db, std::int64_t competition_id, std::int64_t athlete_id,
@@ -33,9 +47,20 @@ std::int64_t add_entry(data::Database& db, std::int64_t competition_id, std::int
 
 /// Creates the entry's QUALIFICATION session (PREPARATION) with the competition's rule
 /// set, data source and planned shot count. Refused while the entry already has a
-/// qualification session that is not ABORTED.
+/// qualification session that is not ABORTED. device_id: the target that will record it.
 std::int64_t create_qualification_session(data::Database& db, std::int64_t entry_id,
-                                          std::string_view actor);
+                                          std::string_view actor,
+                                          std::optional<std::int64_t> device_id = std::nullopt);
+
+struct EntryInfo {
+    std::int64_t entry_id = 0;
+    std::int64_t competition_id = 0;
+    std::int64_t athlete_id = 0;
+    core::DataSource data_source = core::DataSource::RealHardware;
+};
+
+/// Throws SessionError for an unknown entry.
+[[nodiscard]] EntryInfo get_entry(data::Database& db, std::int64_t entry_id);
 
 struct RankedEntry {
     std::optional<int> rank;       ///< empty: no qualification shots yet (not ranked)

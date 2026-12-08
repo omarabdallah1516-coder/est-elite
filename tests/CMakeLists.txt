@@ -45,6 +45,7 @@ gtest_discover_tests(est_tests DISCOVERY_MODE PRE_TEST)
 add_executable(est_device_tests
     device/device_test.cpp
     app/station_controller_test.cpp
+    app/range_controller_test.cpp
     data/test_support.cpp)
 target_link_libraries(est_device_tests PRIVATE est::device est::app est::rules GTest::gtest)
 est_set_warnings(est_device_tests)
@@ -58,7 +59,11 @@ qt_add_resources(est_qml_tests "est_qml_tests_qml"
     PREFIX "/"
     BASE ${PROJECT_SOURCE_DIR}/apps/est-desktop
     FILES ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/Main.qml
-          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/TargetView.qml)
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/TargetView.qml
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/StationPanel.qml
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/CorrectionDialog.qml
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/CompetitionPage.qml
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/ResultsPage.qml)
 target_link_libraries(est_qml_tests PRIVATE est::app Qt6::Gui Qt6::Qml Qt6::Quick GTest::gtest)
 est_set_warnings(est_qml_tests)
 gtest_discover_tests(est_qml_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60

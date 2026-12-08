@@ -11,11 +11,12 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <functional>
 
 #include "../data/test_support.hpp"
 #include "../locate/layouts.hpp"
-#include "est/app/station_controller.hpp"
+#include "est/app/range_controller.hpp"
 #include "est/device/simulated_target.hpp"
 
 namespace {
@@ -37,8 +38,42 @@ bool wait_for(const std::function<bool()>& done, int timeout_ms = 5000) {
     return true;
 }
 
+/// Every object under root, following both QObject children and visual children
+/// (items made by a Repeater are only visual children of their container).
+void collect(QObject* o, std::vector<QObject*>& out) {
+    if (o == nullptr || std::find(out.begin(), out.end(), o) != out.end()) {
+        return;
+    }
+    out.push_back(o);
+    for (QObject* child : o->children()) {
+        collect(child, out);
+    }
+    if (auto* item = qobject_cast<QQuickItem*>(o)) {
+        for (QQuickItem* child : item->childItems()) {
+            collect(child, out);
+        }
+    }
+    if (auto* window = qobject_cast<QQuickWindow*>(o)) {
+        collect(window->contentItem(), out);
+    }
+    if (auto* popupItem = o->property("contentItem").value<QQuickItem*>()) {
+        collect(popupItem, out);  // Dialog / Popup content lives outside the item tree
+    }
+}
+
+std::vector<QObject*> all_objects(QObject* root) {
+    std::vector<QObject*> out;
+    collect(root, out);
+    return out;
+}
+
 QObject* find(QObject* root, const char* name) {
-    return root->findChild<QObject*>(QString::fromLatin1(name));
+    for (QObject* o : all_objects(root)) {
+        if (o->objectName() == QLatin1String(name)) {
+            return o;
+        }
+    }
+    return nullptr;
 }
 
 void click(QObject* button) {
@@ -46,6 +81,36 @@ void click(QObject* button) {
     ASSERT_TRUE(button->property("enabled").toBool())
         << button->objectName().toStdString() << " is disabled";
     QMetaObject::invokeMethod(button, "clicked");
+}
+
+
+/// Loads Main.qml with the range; collects QML warnings.
+QObject* load(QQmlApplicationEngine& engine, est::app::RangeController& range) {
+    qml_warnings().clear();
+    QObject::connect(&engine, &QQmlEngine::warnings, [](const QList<QQmlError>& errors) {
+        for (const QQmlError& e : errors) {
+            qml_warnings().push_back(e.toString());
+        }
+    });
+    engine.setInitialProperties({{QStringLiteral("range"), QVariant::fromValue(&range)}});
+    engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
+    return engine.rootObjects().size() == 1 ? engine.rootObjects().front() : nullptr;
+}
+
+void teardown(QObject* root) {
+    if (auto* window = qobject_cast<QQuickWindow*>(root)) {
+        window->close();
+        window->releaseResources();
+    }
+    delete root;
+    QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
+    QCoreApplication::processEvents();
+}
+
+void set_text(QObject* root, const char* name, const QString& text) {
+    QObject* field = find(root, name);
+    ASSERT_NE(field, nullptr) << name;
+    field->setProperty("text", text);
 }
 
 }  // namespace
@@ -59,10 +124,11 @@ TEST(QmlUi, LoadsWithoutWarningsAndRunsASessionThroughItsControls) {
     est::device::SimulatedTarget target(sim);
     ASSERT_TRUE(target.listen());
 
-    est::app::StationController::Options o;
+    est::app::RangeController::Options o;
     o.database_path = QString::fromStdString((dir.path() / "est.db").string());
     o.discovery_port = 0;
-    est::app::StationController controller(o);
+    est::app::RangeController range(o);
+    est::app::StationController& controller = *range.station(0);
 
     // Only QML errors count (binding, type and reference errors), not platform log
     // messages such as missing fonts on the offscreen platform.
@@ -73,7 +139,7 @@ TEST(QmlUi, LoadsWithoutWarningsAndRunsASessionThroughItsControls) {
             qml_warnings().push_back(e.toString());
         }
     });
-    engine.setInitialProperties({{QStringLiteral("controller"), QVariant::fromValue(&controller)}});
+    engine.setInitialProperties({{QStringLiteral("range"), QVariant::fromValue(&range)}});
     engine.load(QUrl(QStringLiteral("qrc:/qml/Main.qml")));
     ASSERT_EQ(engine.rootObjects().size(), 1) << qml_warnings().join('\n').toStdString();
     QObject* root = engine.rootObjects().front();
@@ -135,6 +201,121 @@ TEST(QmlUi, LoadsWithoutWarningsAndRunsASessionThroughItsControls) {
     QCoreApplication::sendPostedEvents(nullptr, QEvent::DeferredDelete);
     QCoreApplication::processEvents();
 
+    EXPECT_TRUE(qml_warnings().isEmpty()) << qml_warnings().join('\n').toStdString();
+}
+
+TEST(QmlUi, RunsACompetitionWithTwoStationsLiveResultsAndARefereeDecision) {
+    est::test::TempDir dir;
+    std::array<std::optional<est::device::SimulatedTarget>, 2> targets;
+    int n = 0;
+    for (auto& t : targets) {
+        est::device::SimulatedTargetOptions sim;
+        sim.device_id = QStringLiteral("SIM-%1").arg(++n);
+        sim.model.true_layout = est::test::square_layout();
+        sim.model.timing_sigma_us = 0.0;
+        sim.heartbeat_interval_ms = 100;
+        t.emplace(sim);
+        ASSERT_TRUE(t->listen());
+    }
+    est::app::RangeController::Options o;
+    o.database_path = QString::fromStdString((dir.path() / "est.db").string());
+    o.discovery_port = 0;
+    est::app::RangeController range(o);
+    auto& comp = *range.competition();
+
+    QQmlApplicationEngine engine;
+    QObject* root = load(engine, range);
+    ASSERT_NE(root, nullptr) << qml_warnings().join('\n').toStdString();
+
+    // Second station through the UI.
+    click(find(root, "addStationButton"));
+    ASSERT_EQ(range.stationCount(), 2);
+    QCoreApplication::processEvents();
+
+    // Competition, athletes and start list through the competition page.
+    set_text(root, "competitionNameField", QStringLiteral("Club match"));
+    QObject* source = find(root, "competitionSourceCombo");
+    ASSERT_NE(source, nullptr);
+    source->setProperty("currentIndex", 1);  // SIMULATION
+    click(find(root, "createCompetitionButton"));
+    ASSERT_GT(comp.currentId(), 0) << comp.lastError().toStdString();
+    EXPECT_EQ(comp.currentDataSource(), QStringLiteral("SIMULATION"));
+    for (const char* last : {"Hassan", "Nabil"}) {
+        set_text(root, "entryFirstName", QStringLiteral("A"));
+        set_text(root, "entryLastName", QString::fromLatin1(last));
+        click(find(root, "entryNewAthleteButton"));
+        QCoreApplication::processEvents();
+        click(find(root, "addEntryButton"));
+        QCoreApplication::processEvents();
+    }
+    ASSERT_EQ(comp.ranking().size(), 2) << comp.lastError().toStdString();
+    EXPECT_EQ(find(root, "entryList")->property("count").toInt(), 2);
+
+    // Each station: connect and start the next waiting entry.
+    std::vector<QObject*> station_panels;
+    for (QObject* obj : all_objects(root)) {
+        if (obj->objectName() == QLatin1String("stationPanel")) {
+            station_panels.push_back(obj);
+        }
+    }
+    ASSERT_EQ(station_panels.size(), 2u);
+    for (std::size_t i = 0; i < 2; ++i) {
+        QObject* panel = station_panels[i];
+        auto* station = panel->property("controller").value<est::app::StationController*>();
+        ASSERT_NE(station, nullptr);
+        set_text(panel, "portField", QString::number(targets[i]->port()));
+        click(find(panel, "connectButton"));
+        ASSERT_TRUE(wait_for([&] { return station->targetOnline(); }));
+        QCoreApplication::processEvents();
+        click(find(panel, "startQualificationButton"));
+        ASSERT_EQ(station->sessionKind(), QStringLiteral("QUALIFICATION"))
+            << station->lastError().toStdString();
+        ASSERT_TRUE(station->setSighterMode(false));
+        QCoreApplication::processEvents();
+    }
+    auto* first = station_panels[0]->property("controller").value<est::app::StationController*>();
+    auto* second = station_panels[1]->property("controller").value<est::app::StationController*>();
+    EXPECT_NE(first->athleteName(), second->athleteName());
+
+    targets[0]->fire({0.0, 0.0});
+    targets[1]->fire({10.0, 0.0});
+    ASSERT_TRUE(wait_for([&] {
+        return first->shots()->rowCount() == 1 && second->shots()->rowCount() == 1;
+    }));
+    QCoreApplication::processEvents();
+    EXPECT_EQ(find(root, "resultsList")->property("count").toInt(), 2);
+    EXPECT_EQ(comp.ranking()[0].toMap().value("total").toString(), QStringLiteral("10"));
+
+    // Referee decision through the dialog of the first station: the ten does not count.
+    QObject* dialog = find(station_panels[0], "correctionDialog");
+    ASSERT_NE(dialog, nullptr);
+    QMetaObject::invokeMethod(dialog, "openFor", Q_ARG(QVariant, QVariant(0)));
+    QObject* action = find(dialog, "correctionActionCombo");
+    ASSERT_NE(action, nullptr);
+    action->setProperty("currentIndex", 2);  // does not count
+    set_text(dialog, "refereeField", QStringLiteral("Ref A"));
+    set_text(dialog, "reasonField", QStringLiteral("cross fire"));
+    QCoreApplication::processEvents();
+    click(find(dialog, "applyCorrectionButton"));
+    EXPECT_EQ(first->shots()->items()[0].status, QStringLiteral("INVALID"))
+        << first->lastError().toStdString();
+    QCoreApplication::processEvents();
+    const QVariantMap leader = comp.ranking()[0].toMap();
+    EXPECT_EQ(leader.value("name").toString(), second->athleteName());
+    EXPECT_EQ(leader.value("total").toString(), QStringLiteral("9"));
+
+    if (const QString path = qEnvironmentVariable("EST_UI_RESULTS_SCREENSHOT"); !path.isEmpty()) {
+        find(root, "pageTabs")->setProperty("currentIndex", 2);
+        QCoreApplication::processEvents();
+        if (auto* window = qobject_cast<QQuickWindow*>(root)) {
+            window->grabWindow().save(path);
+        }
+    }
+
+    ASSERT_TRUE(first->completeSession());
+    ASSERT_TRUE(second->completeSession());
+    QCoreApplication::processEvents();
+    teardown(root);
     EXPECT_TRUE(qml_warnings().isEmpty()) << qml_warnings().join('\n').toStdString();
 }
 

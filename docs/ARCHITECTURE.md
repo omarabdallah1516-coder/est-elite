@@ -28,8 +28,8 @@ Roadmap" (shared in the project). This file is the short version that lives with
 | `libs/pipeline` (`est::pipeline`) | Implemented (v1) | Device registration; one transaction per shot: raw event, localization, score, numbering; duplicate and conflict detection |
 | `libs/session` (`est::session`) | Implemented (v1) | Athletes, session state machine (PREPARATION → RUNNING ⇄ PAUSED → COMPLETED, ABORTED), rule-set traceability, audit log, session summary; referee corrections (append-only, latest wins); competitions, entries and qualification ranking with rule-set tie-breaks |
 | `libs/device` (`est::device`) | Implemented (v1) | Qt 6 Network: `TargetLink` (TCP, watchdog, backoff), `StationService` (ack only after commit), `DiscoveryListener` (UDP beacons), `SimulatedTarget` |
-| `libs/app` (`est::app`) | Implemented (v1) | `StationController` and `ShotListModel`: everything one station's screen needs, Qt Core only, tested headless against the simulator |
-| `apps/est-desktop` | Implemented (v1) | Qt Quick UI: target view drawn from the rule set, shot list, totals, session controls, permanent SIMULATION / unverified-rules / uncalibrated banners |
+| `libs/app` (`est::app`) | Implemented (v1) | `RangeController` (several stations on one database and one discovery listener, one target per station), `StationController` (connection, session, qualification start, referee corrections), `CompetitionController` (competitions, start list, live ranking), `ShotListModel`; Qt Core only, tested headless against the simulator |
+| `apps/est-desktop` | Implemented (v1) | Qt Quick UI: station tabs (target view, shot list, totals, session controls, referee decision dialog), competition page (start list), live results page; permanent SIMULATION / unverified-rules / uncalibrated banners |
 | `apps/est-simulator` | Implemented (v1) | Command-line simulated target speaking the real protocol (SIMULATION data only) |
 | `est-reports` | Phase 7 | PDF, CSV, Excel |
 | `firmware/` | Phase 1b / 4 | ESP-IDF target firmware |

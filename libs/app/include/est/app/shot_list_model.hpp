@@ -6,6 +6,7 @@
 #include <vector>
 
 #include "est/pipeline/ingest.hpp"
+#include "est/session/corrections.hpp"
 
 namespace est::app {
 
@@ -27,10 +28,13 @@ public:
         StatusRole,      ///< VALID, BOUNDARY_UNCERTAIN, INVALID
         ReasonRole,
         UncertaintyRole, ///< 95 % radius in mm
+        ShotIdRole,
+        CorrectionsRole, ///< number of referee corrections
     };
     Q_ENUM(Role)
 
     struct Item {
+        std::int64_t shot_id = 0;
         int number = 0;
         bool sighter = false;
         int series = 0;
@@ -42,6 +46,7 @@ public:
         QString status;
         QString reason;
         double uncertainty_mm = 0.0;
+        int corrections = 0;
     };
 
     using QAbstractListModel::QAbstractListModel;
@@ -52,6 +57,8 @@ public:
 
     void append(const pipeline::IngestResult& result, bool sighter);
     void clear();
+    /// Shows the shot as it counts after a referee correction (same shot id).
+    void applyCorrection(const session::EffectiveShot& shot);
     [[nodiscard]] const std::vector<Item>& items() const noexcept { return items_; }
 
 signals:
