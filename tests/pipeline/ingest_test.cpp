@@ -21,7 +21,7 @@ namespace {
 constexpr std::uint32_t kClockHz = 80'000'000;  // 12.5 ns ticks
 
 const est::scoring::TargetSpec& pistol() {
-    return est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.1").target;
+    return est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.2").target;
 }
 
 /// A noiseless event for an impact at (x, y) as a target with `layout` would report it.

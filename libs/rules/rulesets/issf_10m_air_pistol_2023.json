@@ -1,18 +1,24 @@
 {
   "format": 1,
   "code": "ISSF_10M_AIR_PISTOL",
-  "version": "2023.1",
+  "version": "2023.2",
   "discipline": "AIR_PISTOL_10M",
   "verified": false,
   "sources": [
     {
       "document": "ISSF Technical Rules, 2023 edition",
-      "rules": ["6.3.4.6 (target dimensions)", "6.3.3.1 (decimal rings)", "6.3.2.2 (EST accuracy)"],
+      "rules": [
+        "6.3.4.6 (target dimensions)",
+        "6.3.3.1 (decimal rings)",
+        "6.3.2.2 (EST accuracy)"
+      ],
       "url": "https://WWW.SWISSSHOOTING.CH/media/o1edqrqq/20230619_issf_2023-technical_rules.pdf"
     },
     {
       "document": "ISSF Pistol Rules, 2023 edition",
-      "rules": ["8.4.3.5 (4.5 mm calibre)"],
+      "rules": [
+        "8.4.3.5 (4.5 mm calibre)"
+      ],
       "url": "https://www.swissshooting.ch/media/wxbntl3t/20230619_issf_2023-pistol_rules.pdf"
     }
   ],
@@ -20,15 +26,38 @@
     "Confirm ring diameters against the current (2025-2026) ISSF Technical Rules.",
     "Confirm that ring diameters are measured to the outside of the ring line.",
     "Confirm that a shot exactly on a decimal line scores the higher value.",
-    "Confirm the inner ten rule for EST decimal scoring (touching the 5.0 mm ring)."
+    "Confirm the inner ten rule for EST decimal scoring (touching the 5.0 mm ring).",
+    "Confirm the qualification tie-break order (inner tens, then last series backwards, then last shots backwards) against ISSF Technical Rules 6.15 of the current edition.",
+    "Qualification scored in full rings per ISSF Technical Rules 2023 rule 6.3.3.2 (decimal only for the listed rifle events); confirm for the current edition."
   ],
   "projectile_diameter_mm": 4.5,
   "boundary_rule": "TOUCH_SCORES_HIGHER",
   "max_decimal": 10.9,
   "rings_mm": {
-    "10": 11.5, "9": 27.5, "8": 43.5, "7": 59.5, "6": 75.5,
-    "5": 91.5, "4": 107.5, "3": 123.5, "2": 139.5, "1": 155.5
+    "10": 11.5,
+    "9": 27.5,
+    "8": 43.5,
+    "7": 59.5,
+    "6": 75.5,
+    "5": 91.5,
+    "4": 107.5,
+    "3": 123.5,
+    "2": 139.5,
+    "1": 155.5
   },
-  "inner_ten": { "method": "TOUCH_RING", "diameter_mm": 5.0 },
-  "black_diameter_mm": 59.5
+  "inner_ten": {
+    "method": "TOUCH_RING",
+    "diameter_mm": 5.0
+  },
+  "black_diameter_mm": 59.5,
+  "qualification": {
+    "shots": 60,
+    "series_size": 10,
+    "scoring": "INTEGER",
+    "tie_break": [
+      "INNER_TENS",
+      "SERIES_BACKWARDS",
+      "SHOTS_BACKWARDS"
+    ]
+  }
 }

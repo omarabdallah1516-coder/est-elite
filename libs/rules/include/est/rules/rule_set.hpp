@@ -5,6 +5,8 @@
 #include <string_view>
 #include <vector>
 
+#include <optional>
+
 #include "est/scoring/target_spec.hpp"
 
 namespace est::rules {
@@ -22,10 +24,28 @@ public:
     using std::runtime_error::runtime_error;
 };
 
+enum class QualificationScoring { Integer, Decimal };
+
+/// One step of breaking a tie in qualification ranking, applied in the listed order.
+enum class TieBreak {
+    InnerTens,        ///< more inner tens ranks higher
+    SeriesBackwards,  ///< higher last series total, then the one before, ...
+    ShotsBackwards,   ///< higher last shot, then the one before, ...
+};
+
+/// Qualification format of a rule set (optional field "qualification").
+struct QualificationFormat {
+    int shots = 0;
+    int series_size = 0;
+    QualificationScoring scoring = QualificationScoring::Integer;
+    std::vector<TieBreak> tie_break;
+};
+
 /// A parsed rule set: the scoring geometry plus the questions still open about it.
 struct RuleSet {
     scoring::TargetSpec target;
     std::vector<std::string> open_questions;
+    std::optional<QualificationFormat> qualification;
 };
 
 /// Parses and validates one rule-set document (format 1). Unknown fields, missing

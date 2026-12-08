@@ -43,7 +43,7 @@ struct NewSession {
     SessionKind kind = SessionKind::Training;
     core::DataSource data_source = core::DataSource::RealHardware;
     std::string rule_set_code;     ///< built-in rule set, e.g. "ISSF_10M_AIR_PISTOL"
-    std::string rule_set_version;  ///< e.g. "2023.1"
+    std::string rule_set_version;  ///< e.g. "2023.2"
     std::optional<int> planned_shots;  ///< match shots; > 0 when set
     std::optional<std::int64_t> device_id;
     std::optional<std::int64_t> competition_id;
@@ -90,9 +90,9 @@ struct SeriesTotal {
     int integer_total = 0;
 };
 
-/// Scores as stored. Only VALID and BOUNDARY_UNCERTAIN shots count towards totals;
-/// INVALID shots are listed in `invalid_shots` for the referee. Shot corrections are
-/// not applied yet (they come with the referee workflow).
+/// Scores with referee corrections applied (latest correction per shot). Only VALID and
+/// BOUNDARY_UNCERTAIN shots count towards totals; INVALID shots are counted in
+/// `invalid_shots` for the referee.
 struct SessionSummary {
     int match_shots = 0;          ///< every non-sighter shot on record, any status
     int scored_shots = 0;         ///< non-sighters that count

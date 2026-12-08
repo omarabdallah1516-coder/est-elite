@@ -24,8 +24,7 @@ enforced (the software refuses) or reported (status, flag or log message).
 - Shots that arrive while no session is set are not acknowledged; the target keeps them
   and the desktop asks for them again (ResendUnacked) when a session is set. Shots fired
   while a session is in PREPARATION or PAUSED are stored as INVALID with their position
-  and the reason; whether such a shot counts is a referee decision (corrections workflow
-  comes with competition management, Phase 6).
+  and the reason; whether such a shot counts is a referee decision, recorded with a correction (Phase 6a).
 - INVALID shots keep their shot number, so a match can show 60 numbers with fewer than
   60 scored shots until the referee resolves them.
 - A target whose shot counter restarts produces sequence conflicts that need an operator;
@@ -52,3 +51,15 @@ enforced (the software refuses) or reported (status, flag or log message).
   temperature reading. Humidity is not modelled (< 0.4 % effect on speed).
 - Multi-start search covers the sensor frame plus 20 mm; impacts further outside are
   reported as `OUTSIDE_SENSOR_AREA`, never scored.
+
+## Competition (Phase 6a)
+
+- Referee corrections are stored as new rows; the original shot never changes. Rescoring
+  uses a position the referee measured (for example with a gauge); the software does not
+  check that measurement.
+- Qualification ranking uses the tie-break order in the rule-set JSON. That order is not
+  yet checked against rule 6.15 of the current ISSF edition. Athletes still level after
+  every tie-break share a rank and are flagged `tied` for the jury; there is no automatic
+  shoot-off.
+- Finals, start lists across relays and team events are not implemented yet.
+- The desktop app does not show corrections or rankings yet (Phase 6b).

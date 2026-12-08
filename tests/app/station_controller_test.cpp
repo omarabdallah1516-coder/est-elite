@@ -56,7 +56,7 @@ protected:
         ASSERT_TRUE(controller_->connectToTarget(QStringLiteral("127.0.0.1"), target_->port()));
         ASSERT_TRUE(wait_for([&] { return controller_->targetOnline(); }));
         ASSERT_TRUE(controller_->startSession(athlete_, kind, QStringLiteral("ISSF_10M_AIR_PISTOL"),
-                                              QStringLiteral("2023.1"), planned))
+                                              QStringLiteral("2023.2"), planned))
             << controller_->lastError().toStdString();
     }
 
@@ -71,7 +71,7 @@ protected:
 TEST_F(ControllerTest, SessionNeedsAnOnlineTarget) {
     EXPECT_FALSE(controller_->startSession(athlete_, QStringLiteral("TRAINING"),
                                            QStringLiteral("ISSF_10M_AIR_PISTOL"),
-                                           QStringLiteral("2023.1"), 0));
+                                           QStringLiteral("2023.2"), 0));
     EXPECT_TRUE(controller_->lastError().contains(QStringLiteral("connect to a target")));
     EXPECT_EQ(controller_->sessionState(), QStringLiteral("NONE"));
 }
@@ -156,7 +156,7 @@ TEST_F(ControllerTest, CompleteEndsScoringAndAbortNeedsReason) {
     // The next session receives the held shot.
     ASSERT_TRUE(controller_->startSession(athlete_, QStringLiteral("TRAINING"),
                                           QStringLiteral("ISSF_10M_AIR_PISTOL"),
-                                          QStringLiteral("2023.1"), 0));
+                                          QStringLiteral("2023.2"), 0));
     ASSERT_TRUE(wait_for([&] { return target_->pendingCount() == 0; }));
     EXPECT_EQ(controller_->shots()->rowCount(), 1);
 }

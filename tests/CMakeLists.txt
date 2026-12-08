@@ -29,7 +29,9 @@ add_executable(est_tests
     sim/acoustic_model_test.cpp
     proto/proto_test.cpp
     pipeline/ingest_test.cpp
-    session/session_test.cpp)
+    session/session_test.cpp
+    session/corrections_test.cpp
+    session/competition_test.cpp)
 target_link_libraries(est_tests PRIVATE
     est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline est::session
     nlohmann_json::nlohmann_json GTest::gtest_main)
