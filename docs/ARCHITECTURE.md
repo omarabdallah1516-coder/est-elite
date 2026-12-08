@@ -28,9 +28,10 @@ Roadmap" (shared in the project). This file is the short version that lives with
 | `libs/pipeline` (`est::pipeline`) | Implemented (v1) | Device registration; one transaction per shot: raw event, localization, score, numbering; duplicate and conflict detection |
 | `libs/session` (`est::session`) | Implemented (v1) | Athletes, session state machine (PREPARATION → RUNNING ⇄ PAUSED → COMPLETED, ABORTED), rule-set traceability, audit log, session summary |
 | `libs/device` (`est::device`) | Implemented (v1) | Qt 6 Network: `TargetLink` (TCP, watchdog, backoff), `StationService` (ack only after commit), `DiscoveryListener` (UDP beacons), `SimulatedTarget` |
+| `libs/app` (`est::app`) | Implemented (v1) | `StationController` and `ShotListModel`: everything one station's screen needs, Qt Core only, tested headless against the simulator |
+| `apps/est-desktop` | Implemented (v1) | Qt Quick UI: target view drawn from the rule set, shot list, totals, session controls, permanent SIMULATION / unverified-rules / uncalibrated banners |
 | `apps/est-simulator` | Implemented (v1) | Command-line simulated target speaking the real protocol (SIMULATION data only) |
 | `est-reports` | Phase 7 | PDF, CSV, Excel |
-| `est-app` | Phase 5 | Qt 6 / QML desktop application |
 | `firmware/` | Phase 1b / 4 | ESP-IDF target firmware |
 
 Modules are added when their phase starts, not as empty placeholders.

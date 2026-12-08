@@ -37,6 +37,15 @@ enforced (the software refuses) or reported (status, flag or log message).
   network. Discovery beacons can be spoofed on that network; they only suggest an
   address and never bypass the Hello and data-source checks.
 
+## Desktop app (Phase 5)
+
+- One station per window. Multiple targets and competition views come in Phase 6.
+- Sensor positions use a nominal 200 mm square until calibration profiles can be
+  recorded from the app; the UI says so in a permanent banner.
+- The operator recorded in the audit log is the operating-system user name; there are
+  no application accounts or roles yet.
+- The UI is in English only for now; Arabic and right-to-left layout are planned.
+
 ## Localization
 
 - The solver assumes a straight acoustic path and a uniform speed of sound from one

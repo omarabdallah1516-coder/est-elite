@@ -9,7 +9,7 @@
 | 4a. Localization, calibration, protocol codec, simulator model | Software | Solver round trip < 1e-6 mm; uncertainty coverage 93–97%; fault injection | Done in simulation (coverage 94.8 %), PR #3 |
 | 4b. Device service and simulator server | Software | Discovery, reconnection, store-and-forward over TCP with the simulator | Done with the simulator (PR #4); no real target tested yet |
 | 4b. Generation B hardware | Hardware | Pistol bench target met or real limit documented | — |
-| 5. Desktop UI | Software | Every control works with simulator and replay | In progress: 5a session model done (PR #5); 5b app next |
+| 5. Desktop UI | Software | Every control works with simulator and replay | 5a session model (PR #5) and 5b station app (PR #6) done with the simulator; replay input comes with Phase 7 |
 | 6. Competition | Software | Two simulated targets run qualification and final | — |
 | 7. Analytics and reports | Software | Report numbers match database queries | — |
 | 8. Validation | Both | Acceptance thresholds met on hardware or limits documented | — |

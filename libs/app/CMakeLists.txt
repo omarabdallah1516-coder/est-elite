@@ -1,0 +1,13 @@
+# UI-independent application logic exposed to QML (Qt Core only, tested headless).
+add_library(est_app
+    src/shot_list_model.cpp
+    src/station_controller.cpp
+    include/est/app/shot_list_model.hpp
+    include/est/app/station_controller.hpp)
+add_library(est::app ALIAS est_app)
+set_target_properties(est_app PROPERTIES AUTOMOC ON)
+target_include_directories(est_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(est_app
+    PUBLIC est::device est::session est::pipeline Qt6::Core
+    PRIVATE est::rules)
+est_set_warnings(est_app)
