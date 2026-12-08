@@ -1,0 +1,41 @@
+#pragma once
+
+#include <stdexcept>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "est/scoring/target_spec.hpp"
+
+namespace est::rules {
+
+struct EmbeddedText {
+    std::string_view name;
+    std::string_view text;
+};
+
+/// Rule-set JSON files compiled into the application from libs/rules/rulesets/.
+const std::vector<EmbeddedText>& builtin_rule_set_files();
+
+class RuleSetError : public std::runtime_error {
+public:
+    using std::runtime_error::runtime_error;
+};
+
+/// A parsed rule set: the scoring geometry plus the questions still open about it.
+struct RuleSet {
+    scoring::TargetSpec target;
+    std::vector<std::string> open_questions;
+};
+
+/// Parses and validates one rule-set document (format 1). Unknown fields, missing
+/// fields, wrong types and inconsistent geometry are all errors.
+[[nodiscard]] RuleSet parse_rule_set(std::string_view json_text);
+
+/// All built-in rule sets, parsed and validated.
+[[nodiscard]] const std::vector<RuleSet>& builtin_rule_sets();
+
+/// The built-in rule set with this code and version. Throws RuleSetError if absent.
+[[nodiscard]] const RuleSet& find_builtin(std::string_view code, std::string_view version);
+
+}  // namespace est::rules

@@ -16,11 +16,15 @@ option(EST_WARNINGS_AS_ERRORS "Treat compiler warnings as errors" ON)
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 include(EstCompilerWarnings)
 include(EstEmbedSql)
+include(EstEmbedText)
 
 find_package(SQLite3 REQUIRED)
+find_package(nlohmann_json 3.10 REQUIRED)
 
 add_subdirectory(libs/core)
 add_subdirectory(libs/data)
+add_subdirectory(libs/scoring)
+add_subdirectory(libs/rules)
 
 if(EST_BUILD_TESTS)
     enable_testing()

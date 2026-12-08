@@ -18,7 +18,16 @@ add_executable(est_tests
     data/database_test.cpp
     data/migrations_test.cpp
     data/schema_integrity_test.cpp
-    data/backup_test.cpp)
-target_link_libraries(est_tests PRIVATE est::core est::data GTest::gtest_main)
+    data/backup_test.cpp
+    scoring/score_test.cpp
+    scoring/reference_dataset_test.cpp
+    scoring/property_test.cpp
+    scoring/statistics_test.cpp
+    rules/rule_set_test.cpp)
+target_link_libraries(est_tests PRIVATE
+    est::core est::data est::scoring est::rules nlohmann_json::nlohmann_json GTest::gtest_main)
+target_include_directories(est_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/scoring)
+target_compile_definitions(est_tests PRIVATE
+    EST_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/reference")
 est_set_warnings(est_tests)
 gtest_discover_tests(est_tests DISCOVERY_MODE PRE_TEST)

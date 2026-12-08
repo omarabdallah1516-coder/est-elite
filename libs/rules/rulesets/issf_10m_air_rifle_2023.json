@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "code": "ISSF_10M_AIR_RIFLE",
+  "version": "2023.1",
+  "discipline": "AIR_RIFLE_10M",
+  "verified": false,
+  "sources": [
+    {
+      "document": "ISSF Technical Rules, 2023 edition",
+      "rules": ["6.3.4.3 (target dimensions)", "6.3.3.1 (decimal rings)", "6.3.2.2 (EST accuracy)"],
+      "url": "https://WWW.SWISSSHOOTING.CH/media/o1edqrqq/20230619_issf_2023-technical_rules.pdf"
+    }
+  ],
+  "open_questions": [
+    "Confirm ring diameters against the current (2025-2026) ISSF Technical Rules.",
+    "Confirm that ring diameters are measured to the outside of the ring line.",
+    "Confirm that a shot exactly on a decimal line scores the higher value.",
+    "Confirm the EST equivalent of 'inner ten: 10 dot shot out' (modelled as the pellet fully covering the 0.5 mm dot).",
+    "Confirm the projectile diameter rule for air rifle (4.5 mm assumed)."
+  ],
+  "projectile_diameter_mm": 4.5,
+  "boundary_rule": "TOUCH_SCORES_HIGHER",
+  "max_decimal": 10.9,
+  "rings_mm": {
+    "10": 0.5, "9": 5.5, "8": 10.5, "7": 15.5, "6": 20.5,
+    "5": 25.5, "4": 30.5, "3": 35.5, "2": 40.5, "1": 45.5
+  },
+  "inner_ten": { "method": "COVER_DOT", "diameter_mm": 0.5 },
+  "black_diameter_mm": 30.5
+}
