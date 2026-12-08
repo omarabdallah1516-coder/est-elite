@@ -42,7 +42,22 @@ gtest_discover_tests(est_tests DISCOVERY_MODE PRE_TEST)
 # Device I/O over real localhost sockets; needs its own main() for QCoreApplication.
 add_executable(est_device_tests
     device/device_test.cpp
+    app/station_controller_test.cpp
     data/test_support.cpp)
-target_link_libraries(est_device_tests PRIVATE est::device est::rules GTest::gtest)
+target_link_libraries(est_device_tests PRIVATE est::device est::app est::rules GTest::gtest)
 est_set_warnings(est_device_tests)
 gtest_discover_tests(est_device_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60)
+
+# The real QML UI, loaded offscreen and driven through its controls.
+add_executable(est_qml_tests
+    app/qml_ui_test.cpp
+    data/test_support.cpp)
+qt_add_resources(est_qml_tests "est_qml_tests_qml"
+    PREFIX "/"
+    BASE ${PROJECT_SOURCE_DIR}/apps/est-desktop
+    FILES ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/Main.qml
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/TargetView.qml)
+target_link_libraries(est_qml_tests PRIVATE est::app Qt6::Gui Qt6::Qml Qt6::Quick GTest::gtest)
+est_set_warnings(est_qml_tests)
+gtest_discover_tests(est_qml_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60
+    ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/app/lsan_qtquick.supp")

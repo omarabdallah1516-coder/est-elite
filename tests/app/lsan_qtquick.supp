@@ -1,0 +1,12 @@
+# LeakSanitizer suppressions for the QML UI test only (set via ENVIRONMENT in
+# tests/CMakeLists.txt). Scope: Qt Quick's scene-graph texture cache.
+#
+# With the offscreen/software renderer (Qt 6.4.2, Ubuntu), textures that
+# QQuickImage creates for Qt Quick Controls icons form a reference cycle inside
+# Qt (QQuickTextureFactory <-> QSGTexture) and are reported as *indirect* leaks
+# only, with no direct leak, even after an orderly teardown (window closed,
+# releaseResources(), root deleted). No EST frame allocates them. Nothing else
+# is suppressed: any leak with an allocation stack outside these two Qt
+# functions still fails the test.
+leak:QSGRenderContext::textureForFactory
+leak:QQuickTextureFactory::textureFactoryForImage
