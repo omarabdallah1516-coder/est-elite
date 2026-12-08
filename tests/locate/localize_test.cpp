@@ -106,6 +106,58 @@ TEST(Localize, InvalidConfigurationThrows) {
 }
 
 // Roadmap exit criterion: the reported 95 % uncertainty must be honest.
+TEST(Localize, NoisyCentreShotsDoNotDivergeRegression) {
+    // Found by CI on Windows: near the centre of a symmetric square the closed-form start
+    // is ill-conditioned under noise and a single Gauss-Newton run escaped to a far-field
+    // minimum (~10^6 mm away). These arrival times (sigma 0.5 us) reproduced it exactly.
+    const auto layout = est::test::square_layout();
+    const double c = est::locate::speed_of_sound_mm_per_us(20.0);
+    est::locate::LocalizationOptions options;
+    options.timing_sigma_us = 0.5;
+    struct Case {
+        Point2 truth;
+        double t[4];
+    };
+    const Case cases[] = {
+        {{5.376212640123839, -4.9073954586614974},
+         {1433.1849845798699, 1410.8430447660514, 1390.8658904100992, 1413.1809883208637}},
+        {{13.060095047430636, -3.4478282877351702},
+         {1446.8705211999206, 1393.1174747109872, 1378.7087369484439, 1432.560733477748}},
+    };
+    for (const auto& k : cases) {
+        est::locate::ArrivalSet arrivals;
+        for (double t : k.t) {
+            arrivals.arrival_us.emplace_back(t);
+        }
+        const auto r = localize(layout, arrivals, c, options);
+        ASSERT_EQ(r.status, LocalizationStatus::Ok);
+        const double err = std::hypot(r.position.x_mm - k.truth.x_mm,
+                                      r.position.y_mm - k.truth.y_mm);
+        EXPECT_LT(err, 2.0 * r.uncertainty_95_mm);
+    }
+}
+
+TEST(Localize, DenseCentreScanAlwaysConverges) {
+    const auto layout = est::test::square_layout();
+    est::sim::AcousticModelConfig config;
+    config.true_layout = layout;
+    config.timing_sigma_us = 0.5;
+    config.seed = 2024;
+    est::sim::AcousticTargetModel model(config);
+    est::locate::LocalizationOptions options;
+    options.timing_sigma_us = 0.5;
+    const double c = est::locate::speed_of_sound_mm_per_us(20.0);
+    int failures = 0;
+    for (int i = -20; i <= 20; ++i) {
+        for (int j = -20; j <= 20; ++j) {
+            const Point2 truth{i * 1.0, j * 1.0};  // +-20 mm around the centre
+            const auto r = localize(layout, model.simulate(truth, 500.0), c, options);
+            failures += r.status == LocalizationStatus::Ok ? 0 : 1;
+        }
+    }
+    EXPECT_EQ(failures, 0);
+}
+
 TEST(Localize, MonteCarloUncertaintyCoverage) {
     const auto layout = est::test::square_layout();
     const double sigma = 0.5;

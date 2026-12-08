@@ -23,7 +23,7 @@ struct LocalizationOptions {
     double max_residual_rms_us = 5.0;
     /// Reject solutions further than this outside the sensors' bounding box (mm).
     double max_outside_frame_mm = 20.0;
-    int max_iterations = 50;
+    int max_iterations = 50;  ///< per starting point
 };
 
 struct LocalizationResult {
@@ -31,7 +31,7 @@ struct LocalizationResult {
     Point2 position;              ///< valid only when status == Ok
     double emission_time_us = 0;  ///< estimated impact time on the target clock
     int channels_used = 0;
-    int iterations = 0;
+    int iterations = 0;           ///< Gauss-Newton iterations over all starting points
     double residual_rms_us = 0;   ///< 0 with exactly 3 channels (no redundancy)
     /// Position covariance (mm²) from timing_sigma_us and the geometry.
     double cov_xx = 0, cov_xy = 0, cov_yy = 0;
