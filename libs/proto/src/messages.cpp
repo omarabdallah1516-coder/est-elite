@@ -74,6 +74,7 @@ constexpr std::size_t kMaxChannels = 16;
 
 std::vector<std::uint8_t> encode(const Hello& m) {
     Writer w;
+    w.put(static_cast<std::uint8_t>(m.kind));
     w.put_string(m.device_id, 64);
     w.put_string(m.firmware_version, 32);
     w.put(m.channel_count);
@@ -123,9 +124,44 @@ std::vector<std::uint8_t> encode(const Ack& m) {
     return w.bytes;
 }
 
+std::vector<std::uint8_t> encode(const Beacon& m) {
+    if (m.tcp_port == 0) {
+        throw std::length_error("beacon needs a TCP port");
+    }
+    Writer w;
+    w.put(static_cast<std::uint8_t>(m.kind));
+    w.put_string(m.device_id, 64);
+    w.put_string(m.firmware_version, 32);
+    w.put(m.tcp_port);
+    return w.bytes;
+}
+
+Beacon decode_beacon(const std::vector<std::uint8_t>& payload) {
+    Reader r(payload);
+    Beacon m;
+    const auto kind = r.get<std::uint8_t>();
+    if (kind > 1) {
+        throw DecodeError("unknown device kind");
+    }
+    m.kind = static_cast<DeviceKind>(kind);
+    m.device_id = r.get_string(64);
+    m.firmware_version = r.get_string(32);
+    m.tcp_port = r.get<std::uint16_t>();
+    r.finish();
+    if (m.tcp_port == 0) {
+        throw DecodeError("beacon has TCP port 0");
+    }
+    return m;
+}
+
 Hello decode_hello(const std::vector<std::uint8_t>& payload) {
     Reader r(payload);
     Hello m;
+    const auto kind = r.get<std::uint8_t>();
+    if (kind > 1) {
+        throw DecodeError("unknown device kind");
+    }
+    m.kind = static_cast<DeviceKind>(kind);
     m.device_id = r.get_string(64);
     m.firmware_version = r.get_string(32);
     m.channel_count = r.get<std::uint8_t>();

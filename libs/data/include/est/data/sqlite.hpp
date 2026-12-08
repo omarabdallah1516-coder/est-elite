@@ -5,6 +5,7 @@
 #include <stdexcept>
 #include <string>
 #include <string_view>
+#include <vector>
 
 struct sqlite3;
 struct sqlite3_stmt;
@@ -59,6 +60,7 @@ public:
     Statement& bind(int index, double value);
     Statement& bind(int index, std::string_view value);
     Statement& bind_null(int index);
+    Statement& bind_blob(int index, const std::vector<std::uint8_t>& bytes);
 
     /// Advances to the next row. Returns false when the statement is done.
     bool step();
@@ -70,6 +72,7 @@ public:
     [[nodiscard]] std::int64_t column_int64(int column) const;
     [[nodiscard]] double column_double(int column) const;
     [[nodiscard]] std::string column_text(int column) const;
+    [[nodiscard]] std::vector<std::uint8_t> column_blob(int column) const;
 
 private:
     void check_bind(int rc);

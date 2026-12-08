@@ -28,6 +28,7 @@ inline constexpr std::size_t kMaxPayload = 1024;
 enum class MessageType : std::uint8_t {
     Hello = 0x01,
     Heartbeat = 0x02,
+    Beacon = 0x03,  ///< UDP discovery, never on the TCP stream
     ShotEvent = 0x10,
     Ack = 0x20,
     Command = 0x30,

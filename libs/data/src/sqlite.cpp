@@ -107,6 +107,12 @@ Statement& Statement::bind(int index, std::string_view value) {
     return *this;
 }
 
+Statement& Statement::bind_blob(int index, const std::vector<std::uint8_t>& bytes) {
+    check_bind(sqlite3_bind_blob(stmt_, index, bytes.data(), static_cast<int>(bytes.size()),
+                                 SQLITE_TRANSIENT));
+    return *this;
+}
+
 Statement& Statement::bind_null(int index) {
     check_bind(sqlite3_bind_null(stmt_, index));
     return *this;
@@ -154,6 +160,15 @@ std::string Statement::column_text(int column) const {
         return {};
     }
     return {reinterpret_cast<const char*>(text), static_cast<std::size_t>(size)};
+}
+
+std::vector<std::uint8_t> Statement::column_blob(int column) const {
+    const auto* data = static_cast<const std::uint8_t*>(sqlite3_column_blob(stmt_, column));
+    const int size = sqlite3_column_bytes(stmt_, column);
+    if (data == nullptr || size <= 0) {
+        return {};
+    }
+    return {data, data + size};
 }
 
 }  // namespace est::data
