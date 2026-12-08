@@ -3,9 +3,9 @@
 Electronic shooting target and competition management system for ISSF 10m Air Pistol and
 10m Air Rifle.
 
-> **Status: Phase 3 (scoring engine).** The build, core types, database layer, rule sets
-> and scoring engine exist with automated tests. There is no hardware communication or
-> user interface yet. Nothing has been validated on real target hardware. EST ELITE is not
+> **Status: Phase 4a.** Build, database, rule sets, scoring engine, shot localization,
+> calibration, protocol codec and a simulator model exist with automated tests. There is
+> no network service, firmware or user interface yet. Nothing has been validated on real target hardware. EST ELITE is not
 > ISSF-approved (ISSF Technical Rules 6.3.2.1) and makes no such claim.
 
 ## What exists today
@@ -20,7 +20,11 @@ Electronic shooting target and competition management system for ISSF 10m Air Pi
 | Rule sets (ISSF 10m pistol and rifle, 2023 values) | Implemented, **not verified** against the current rule edition | Parser tests; open questions listed in each file |
 | Scoring: decimal, integer, inner ten, uncertainty range | Implemented | 2,022-case exact reference dataset, 30,000 randomised property checks, unit tests |
 | Shot statistics (average, MPI, std dev, group size, mean radius) | Implemented | Hand-computed test cases |
-| Localization, protocol, simulator, UI, reports | Not started | Planned, see roadmap |
+| Shot localization with uncertainty | Implemented | Noise-free error < 1e-6 mm; 95 % coverage 94.8 % in 4,000 simulated shots |
+| Calibration (sensor positions, channel delays) | Implemented | Simulated: worst error 1.42 mm → 0.033 mm |
+| Protocol codec (frames, CRC-32, messages, duplicates) | Implemented | Every single-bit error rejected; random-noise and resync tests |
+| Network service, firmware, UI, reports | Not started | Planned, see roadmap |
+| Accuracy on real hardware | **Not measured** | Needs the physical target (Phase 1b) |
 
 ## Repository layout
 
@@ -41,7 +45,7 @@ docs/            Architecture, decisions, standards, assumptions
 ### Linux
 
 ```bash
-sudo apt-get install -y cmake ninja-build g++ libsqlite3-dev libgtest-dev nlohmann-json3-dev
+sudo apt-get install -y cmake ninja-build g++ libsqlite3-dev libgtest-dev nlohmann-json3-dev libeigen3-dev
 cmake --preset linux-debug
 cmake --build --preset linux-debug
 ctest --preset linux-debug
@@ -58,7 +62,7 @@ cmake --build --preset windows-debug
 ctest --preset windows-debug
 ```
 
-vcpkg installs SQLite, GoogleTest and nlohmann/json automatically from `vcpkg.json`.
+vcpkg installs SQLite, GoogleTest, nlohmann/json and Eigen automatically from `vcpkg.json`.
 
 ## Documentation
 
@@ -67,5 +71,6 @@ vcpkg installs SQLite, GoogleTest and nlohmann/json automatically from `vcpkg.js
 - [Coding standards](docs/CODING_STANDARDS.md)
 - [Hardware assumptions](docs/HARDWARE_ASSUMPTIONS.md)
 - [Rules still to verify](docs/RULES_TO_VERIFY.md)
+- [Target protocol](docs/PROTOCOL.md)
 - [Review of the earlier Surehand / EST Target code](docs/LEGACY_REVIEW.md)
 - [Architecture decision records](docs/adr/)

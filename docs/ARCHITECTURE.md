@@ -22,12 +22,13 @@ Roadmap" (shared in the project). This file is the short version that lives with
 | `libs/data` (`est::data`) | Implemented (v1) | SQLite connection, migrations, transactions, backups |
 | `libs/scoring` (`est::scoring`) | Implemented (v1) | Target geometry, decimal/integer/inner-ten scoring, score uncertainty range, shot statistics |
 | `libs/rules` (`est::rules`) | Implemented (v1) | Versioned, cited rule-set JSON files embedded at build time, strict parser and validation |
-| `est-locate` | Phase 4 | Signal processing, TDOA solver, uncertainty, calibration |
-| `est-proto` | Phase 4 | Frame format, CRC, encoding; shared with firmware |
+| `libs/locate` (`est::locate`) | Implemented (v1) | Time-of-arrival solver, 95 % uncertainty, calibration of sensor positions and channel delays |
+| `libs/proto` (`est::proto`) | Implemented (v1) | Frame format, CRC-32, messages, duplicate detection; see PROTOCOL.md |
+| `libs/sim` (`est::sim`) | Implemented (v1) | Physical forward model of an acoustic target (SIMULATION data only) |
 | `est-device` | Phase 4 | Discovery, connection health, store-and-forward |
 | `est-session` | Phase 5–6 | Match state machine, recovery |
 | `est-reports` | Phase 7 | PDF, CSV, Excel |
-| `est-sim` | Phase 4 | Hardware simulator speaking the real protocol |
+| `est-sim` server | Phase 4b | Simulator process speaking the real protocol over TCP |
 | `est-app` | Phase 5 | Qt 6 / QML desktop application |
 | `firmware/` | Phase 1b / 4 | ESP-IDF target firmware |
 
@@ -60,3 +61,21 @@ Modules are added when their phase starts, not as empty placeholders.
   ring and decimal line, on the line and 0.001 mm / 0.000001 mm either side) is produced
   by an independent exact-arithmetic Python implementation:
   `python3 tools/reference/generate_scoring_reference.py tests/reference/scoring_reference.csv`.
+
+## Localization
+
+Model: `t_i = t0 + |p - s_i| / c(T) + delay_i + noise`, unknowns `p = (x, y)` and `t0`.
+The start point comes from the closed-form linearisation (differences of squared ranges),
+then Gauss-Newton with step halving refines it. The result carries a status (never a
+silent guess), the RMS residual, a covariance from the timing noise and geometry, and a
+conservative 95 % radius. Measured in simulation (4 sensors on a 200 mm square, 0.5 µs
+noise, 4,000 trials): the 95 % ellipse contained the truth in 94.8 % of trials.
+
+Calibration fits sensor positions and channel delays to reference shots with known
+positions. In simulation (sensors misplaced by up to 1.5 mm, delays up to 1.8 µs,
+0.05 µs noise, 49 reference shots) the worst localization error fell from 1.42 mm to
+0.033 mm. Delays and positions partly trade off when reference shots only cover the
+centre, so each fitted value is reported with its own uncertainty.
+
+These are **simulation results**. They show the mathematics is right; they say nothing
+about real sensors, which is what Phase 1b measures.

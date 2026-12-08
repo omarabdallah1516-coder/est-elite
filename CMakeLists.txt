@@ -20,11 +20,21 @@ include(EstEmbedText)
 
 find_package(SQLite3 REQUIRED)
 find_package(nlohmann_json 3.10 REQUIRED)
+# No version in find_package: Eigen 3.4 (Ubuntu apt) rejects version ranges and Eigen 5.x
+# (vcpkg) rejects a plain 3.x request. Only stable dense APIs are used, so check bounds here.
+find_package(Eigen3 REQUIRED NO_MODULE)
+if(Eigen3_VERSION VERSION_LESS 3.3 OR NOT Eigen3_VERSION VERSION_LESS 6)
+    message(FATAL_ERROR "Eigen ${Eigen3_VERSION} is not supported (need >= 3.3 and < 6)")
+endif()
+message(STATUS "Using Eigen ${Eigen3_VERSION}")
 
 add_subdirectory(libs/core)
 add_subdirectory(libs/data)
 add_subdirectory(libs/scoring)
 add_subdirectory(libs/rules)
+add_subdirectory(libs/locate)
+add_subdirectory(libs/proto)
+add_subdirectory(libs/sim)
 
 if(EST_BUILD_TESTS)
     enable_testing()
