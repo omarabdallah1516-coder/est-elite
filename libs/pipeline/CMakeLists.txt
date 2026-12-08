@@ -1,0 +1,5 @@
+add_library(est_pipeline src/ingest.cpp)
+add_library(est::pipeline ALIAS est_pipeline)
+target_include_directories(est_pipeline PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(est_pipeline PUBLIC est::data est::locate est::scoring est::proto est::core)
+est_set_warnings(est_pipeline)

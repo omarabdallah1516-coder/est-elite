@@ -27,12 +27,21 @@ add_executable(est_tests
     locate/localize_test.cpp
     locate/calibrate_test.cpp
     sim/acoustic_model_test.cpp
-    proto/proto_test.cpp)
+    proto/proto_test.cpp
+    pipeline/ingest_test.cpp)
 target_link_libraries(est_tests PRIVATE
-    est::core est::data est::scoring est::rules est::locate est::sim est::proto
+    est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline
     nlohmann_json::nlohmann_json GTest::gtest_main)
 target_include_directories(est_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/scoring)
 target_compile_definitions(est_tests PRIVATE
     EST_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/reference")
 est_set_warnings(est_tests)
 gtest_discover_tests(est_tests DISCOVERY_MODE PRE_TEST)
+
+# Device I/O over real localhost sockets; needs its own main() for QCoreApplication.
+add_executable(est_device_tests
+    device/device_test.cpp
+    data/test_support.cpp)
+target_link_libraries(est_device_tests PRIVATE est::device est::rules GTest::gtest)
+est_set_warnings(est_device_tests)
+gtest_discover_tests(est_device_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60)

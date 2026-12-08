@@ -123,10 +123,11 @@ TEST(Frame, OversizedPayloadIsRefused) {
 }
 
 TEST(Messages, HelloHeartbeatAckRoundTrip) {
-    const Hello hello{"esp32-a1b2c3", "0.1.0", 4, 80'000'000};
+    const Hello hello{DeviceKind::Simulator, "esp32-a1b2c3", "0.1.0", 4, 80'000'000};
     const auto h = decode_hello(encode(hello));
     EXPECT_EQ(h.device_id, "esp32-a1b2c3");
     EXPECT_EQ(h.clock_hz, 80'000'000U);
+    EXPECT_EQ(h.kind, DeviceKind::Simulator);
 
     Heartbeat beat;
     beat.uptime_ms = 123456;
@@ -152,7 +153,32 @@ TEST(Messages, MalformedPayloadsAreRejected) {
     auto bad_flag = payload;
     bad_flag[17] = 2;  // first channel's trigger flag
     EXPECT_THROW((void)decode_shot_event(bad_flag), DecodeError);
-    EXPECT_THROW((void)decode_hello(encode(Hello{"id", "fw", 2, 1000})), DecodeError);
+    EXPECT_THROW((void)decode_hello(encode(Hello{DeviceKind::HardwareTarget, "id", "fw", 2, 1000})),
+                 DecodeError);
+    auto bad_kind = encode(Hello{DeviceKind::Simulator, "id", "fw", 4, 1000});
+    bad_kind[0] = 7;
+    EXPECT_THROW((void)decode_hello(bad_kind), DecodeError);
+}
+
+TEST(Messages, BeaconRoundTripAndValidation) {
+    const est::proto::Beacon beacon{DeviceKind::Simulator, "SIM-7", "est-sim-1", 5555};
+    const auto back = est::proto::decode_beacon(encode(beacon));
+    EXPECT_EQ(back.kind, DeviceKind::Simulator);
+    EXPECT_EQ(back.device_id, "SIM-7");
+    EXPECT_EQ(back.firmware_version, "est-sim-1");
+    EXPECT_EQ(back.tcp_port, 5555);
+    EXPECT_THROW((void)encode(est::proto::Beacon{DeviceKind::Simulator, "x", "y", 0}),
+                 std::length_error);
+    auto bytes = encode(beacon);
+    bytes[0] = 7;  // unknown kind
+    EXPECT_THROW((void)est::proto::decode_beacon(bytes), est::proto::DecodeError);
+    bytes = encode(beacon);
+    bytes.push_back(0);  // trailing byte
+    EXPECT_THROW((void)est::proto::decode_beacon(bytes), est::proto::DecodeError);
+    bytes = encode(beacon);
+    bytes[bytes.size() - 1] = 0;
+    bytes[bytes.size() - 2] = 0;  // port 0
+    EXPECT_THROW((void)est::proto::decode_beacon(bytes), est::proto::DecodeError);
 }
 
 TEST(Messages, TicksConvertToMicroseconds) {

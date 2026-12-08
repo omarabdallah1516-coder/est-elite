@@ -28,7 +28,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Install dependencies
-        run: sudo apt-get update && sudo apt-get install -y ninja-build libsqlite3-dev libgtest-dev nlohmann-json3-dev libeigen3-dev
+        run: sudo apt-get update && sudo apt-get install -y ninja-build libsqlite3-dev libgtest-dev nlohmann-json3-dev libeigen3-dev qt6-base-dev
       - name: Configure
         run: >
           cmake -S . -B build -G Ninja
@@ -55,8 +55,16 @@ jobs:
           path: vcpkg
       - name: Bootstrap vcpkg
         run: ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
       - name: Configure
-        run: cmake --preset windows-msvc
+        run: cmake --preset windows-msvc -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
       - name: Build
         run: cmake --build --preset windows-debug
       - name: Test

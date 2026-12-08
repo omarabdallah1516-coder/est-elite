@@ -17,8 +17,14 @@ public:
     using std::runtime_error::runtime_error;
 };
 
+enum class DeviceKind : std::uint8_t {
+    HardwareTarget = 0,
+    Simulator = 1,  ///< everything it sends is SIMULATION data
+};
+
 /// Sent by the target once after connecting.
 struct Hello {
+    DeviceKind kind = DeviceKind::HardwareTarget;
     std::string device_id;         ///< stable hardware identifier, 1..64 bytes
     std::string firmware_version;  ///< 1..32 bytes
     std::uint8_t channel_count = 0;
@@ -50,6 +56,14 @@ struct ShotEvent {
     std::vector<Channel> channels;
 };
 
+/// UDP discovery beacon, broadcast by a target about every 2 s (one frame per datagram).
+struct Beacon {
+    DeviceKind kind = DeviceKind::HardwareTarget;
+    std::string device_id;         ///< 1..64 bytes
+    std::string firmware_version;  ///< 1..32 bytes
+    std::uint16_t tcp_port = 0;    ///< where the target accepts the desktop's connection
+};
+
 /// Desktop -> target: the shot with this sequence number is stored and may be dropped.
 struct Ack {
     std::uint32_t acked_sequence = 0;
@@ -59,11 +73,13 @@ struct Ack {
 [[nodiscard]] std::vector<std::uint8_t> encode(const Heartbeat& message);
 [[nodiscard]] std::vector<std::uint8_t> encode(const ShotEvent& message);
 [[nodiscard]] std::vector<std::uint8_t> encode(const Ack& message);
+[[nodiscard]] std::vector<std::uint8_t> encode(const Beacon& message);
 
 [[nodiscard]] Hello decode_hello(const std::vector<std::uint8_t>& payload);
 [[nodiscard]] Heartbeat decode_heartbeat(const std::vector<std::uint8_t>& payload);
 [[nodiscard]] ShotEvent decode_shot_event(const std::vector<std::uint8_t>& payload);
 [[nodiscard]] Ack decode_ack(const std::vector<std::uint8_t>& payload);
+[[nodiscard]] Beacon decode_beacon(const std::vector<std::uint8_t>& payload);
 
 /// Converts raw ticks to arrival times in µs relative to the first trigger.
 [[nodiscard]] locate::ArrivalSet to_arrival_set(const ShotEvent& event);
