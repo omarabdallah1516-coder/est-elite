@@ -2,6 +2,7 @@
 
 #include <cstdint>
 #include <optional>
+#include <string>
 #include <vector>
 
 #include "est/core/data_source.hpp"
@@ -48,11 +49,15 @@ struct IngestResult {
     locate::LocalizationResult localization;
     std::optional<scoring::ShotScore> score;  ///< empty when localization failed
     std::optional<scoring::ScoreRange> range;
+    /// Why the shot is INVALID or BOUNDARY_UNCERTAIN; stored with the shot.
+    std::optional<std::string> status_reason;
 };
 
 /// Stores one shot event durably, in a single transaction:
 ///   1. the raw payload (unique per device and sequence; a repeat is a Duplicate),
 ///   2. the localization and score, or an INVALID shot that keeps the event on record.
+/// Only a RUNNING session scores shots. A shot in a PREPARATION or PAUSED session is
+/// stored as INVALID with its position and the reason, never silently scored or lost.
 /// Only after this returns may the caller acknowledge the sequence to the device.
 /// Throws std::logic_error if the device kind does not match the session's data source
 /// (e.g. simulator shots into a real-hardware session), std::invalid_argument if the

@@ -197,6 +197,16 @@ void TargetLink::scheduleReconnect() {
     backoff_ms_ = std::min(options_.max_backoff_ms, backoff_ms_ * 2);
 }
 
+bool TargetLink::sendCommand(proto::CommandCode code) {
+    if (state_ != State::Online) {
+        return false;
+    }
+    const auto bytes = proto::encode_frame({proto::kProtocolVersion, proto::MessageType::Command,
+                                            0, proto::encode(proto::Command{code})});
+    return socket_.write(reinterpret_cast<const char*>(bytes.data()),
+                         static_cast<qint64>(bytes.size())) == static_cast<qint64>(bytes.size());
+}
+
 bool TargetLink::sendAck(std::uint32_t sequence) {
     if (state_ != State::Online) {
         return false;

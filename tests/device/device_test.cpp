@@ -254,7 +254,7 @@ TEST_F(DeviceTest, SimulatorIsRefusedInRealHardwareSessionAndKeepsItsShots) {
     EXPECT_TRUE(reasons.front().contains(QStringLiteral("does not match")));
 }
 
-TEST_F(DeviceTest, NoSessionMeansNoAckAndDeliveryLater) {
+TEST_F(DeviceTest, NoSessionMeansNoAckThenResendOnSessionStart) {
     SimulatedTarget target(sim_options());
     ASSERT_TRUE(target.listen());
     StationService station(*db_, link_options(target.port()));
@@ -265,9 +265,10 @@ TEST_F(DeviceTest, NoSessionMeansNoAckAndDeliveryLater) {
     ASSERT_TRUE(wait_until([&] { return station.rejectedCount() == 1; }));
     EXPECT_EQ(target.pendingCount(), 1u);
 
-    station.setSession(setup(sim_session_));
-    target.dropClient();  // the next connection delivers the held shot
+    const auto connections = station.link().connectionCount();
+    station.setSession(setup(sim_session_));  // asks the target to resend held shots
     ASSERT_TRUE(wait_until([&] { return target.pendingCount() == 0; }));
+    EXPECT_EQ(station.link().connectionCount(), connections);  // no reconnect was needed
     EXPECT_EQ(shots_in(sim_session_), 1);
 }
 

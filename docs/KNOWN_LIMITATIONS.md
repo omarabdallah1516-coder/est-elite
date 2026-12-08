@@ -21,9 +21,13 @@ enforced (the software refuses) or reported (status, flag or log message).
 
 ## Device service (Phase 4b)
 
-- Shots that arrive while no session is active are not acknowledged; the target keeps
-  them and resends them on the next connection. Arming the target per session (Command
-  messages) is planned with the session state machine in Phase 5.
+- Shots that arrive while no session is set are not acknowledged; the target keeps them
+  and the desktop asks for them again (ResendUnacked) when a session is set. Shots fired
+  while a session is in PREPARATION or PAUSED are stored as INVALID with their position
+  and the reason; whether such a shot counts is a referee decision (corrections workflow
+  comes with competition management, Phase 6).
+- INVALID shots keep their shot number, so a match can show 60 numbers with fewer than
+  60 scored shots until the referee resolves them.
 - A target whose shot counter restarts produces sequence conflicts that need an operator;
   firmware must persist the counter (see `PROTOCOL.md`).
 - Ingest runs on the thread that owns the connection. At the expected rate (one shot

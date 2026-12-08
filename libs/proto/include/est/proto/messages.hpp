@@ -64,6 +64,15 @@ struct Beacon {
     std::uint16_t tcp_port = 0;    ///< where the target accepts the desktop's connection
 };
 
+/// Desktop -> target commands. Unknown codes are rejected by the decoder.
+enum class CommandCode : std::uint8_t {
+    ResendUnacked = 0x01,  ///< send every stored, unacknowledged shot again, in order
+};
+
+struct Command {
+    CommandCode code = CommandCode::ResendUnacked;
+};
+
 /// Desktop -> target: the shot with this sequence number is stored and may be dropped.
 struct Ack {
     std::uint32_t acked_sequence = 0;
@@ -74,12 +83,14 @@ struct Ack {
 [[nodiscard]] std::vector<std::uint8_t> encode(const ShotEvent& message);
 [[nodiscard]] std::vector<std::uint8_t> encode(const Ack& message);
 [[nodiscard]] std::vector<std::uint8_t> encode(const Beacon& message);
+[[nodiscard]] std::vector<std::uint8_t> encode(const Command& message);
 
 [[nodiscard]] Hello decode_hello(const std::vector<std::uint8_t>& payload);
 [[nodiscard]] Heartbeat decode_heartbeat(const std::vector<std::uint8_t>& payload);
 [[nodiscard]] ShotEvent decode_shot_event(const std::vector<std::uint8_t>& payload);
 [[nodiscard]] Ack decode_ack(const std::vector<std::uint8_t>& payload);
 [[nodiscard]] Beacon decode_beacon(const std::vector<std::uint8_t>& payload);
+[[nodiscard]] Command decode_command(const std::vector<std::uint8_t>& payload);
 
 /// Converts raw ticks to arrival times in µs relative to the first trigger.
 [[nodiscard]] locate::ArrivalSet to_arrival_set(const ShotEvent& event);

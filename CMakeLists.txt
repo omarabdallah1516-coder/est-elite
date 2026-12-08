@@ -37,6 +37,7 @@ add_subdirectory(libs/locate)
 add_subdirectory(libs/proto)
 add_subdirectory(libs/sim)
 add_subdirectory(libs/pipeline)
+add_subdirectory(libs/session)
 add_subdirectory(libs/device)
 add_subdirectory(apps/est-simulator)
 

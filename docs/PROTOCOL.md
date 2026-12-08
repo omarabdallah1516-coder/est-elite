@@ -30,7 +30,7 @@ rejected and that 200 kB of random noise produces no frame.
 | `0x02` | Heartbeat | target → desktop, ~1 s | uptime_ms u32, temperature i16 (0.01 °C), supply_mv u16, wifi_rssi_dbm i8, unacked_shots u32, frame_errors u16, n u8, noise_floor u16 × n |
 | `0x10` | ShotEvent | target → desktop | trigger_ticks u64, clock_hz u32, temperature i16 (0.01 °C), flags u16 (bit 0 buffer overflow, bit 1 clipped), n u8 (1–16), then per channel: triggered u8 (0/1), arrival_offset_ticks u32, peak u16 |
 | `0x20` | Ack | desktop → target | acked_sequence u32 |
-| `0x30` | Command | desktop → target | reserved for Phase 4b (identify, configure, arm, self-test, raw capture, OTA) |
+| `0x30` | Command | desktop → target | code u8: `0x01` ResendUnacked (send all stored, unacknowledged shots again, in sequence order). Other codes (identify, configure, self-test, raw capture, OTA) are reserved and rejected until specified. |
 
 A payload with the wrong length or impossible values is rejected with `DecodeError`.
 

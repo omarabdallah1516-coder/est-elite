@@ -16,3 +16,5 @@ checked before Phase 3 values are marked verified.
 | Shot exactly on a decimal boundary | Not decided | To verify |
 | Air pistol qualification | 60 shots, 75 min with EST (pistol rule 8.11) | Verified (2023) |
 | Finals formats | — | To verify against current rules |
+| Sighting shots after the first match shot | Not allowed in qualification and finals; allowed in training (`sighters_allowed`) | To verify (extra sighters after a malfunction or interruption need a referee override, Phase 6) |
+| Shots fired while a match is paused or before it starts | Stored as INVALID with the reason, not scored | To verify against the current rules on shots outside firing time |

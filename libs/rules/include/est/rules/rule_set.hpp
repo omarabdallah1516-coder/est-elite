@@ -38,4 +38,9 @@ struct RuleSet {
 /// The built-in rule set with this code and version. Throws RuleSetError if absent.
 [[nodiscard]] const RuleSet& find_builtin(std::string_view code, std::string_view version);
 
+/// The exact JSON text of that built-in rule set (stored with sessions for traceability).
+/// Throws RuleSetError if absent.
+[[nodiscard]] std::string_view builtin_rule_set_text(std::string_view code,
+                                                      std::string_view version);
+
 }  // namespace est::rules

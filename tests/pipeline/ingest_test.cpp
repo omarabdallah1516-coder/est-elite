@@ -182,6 +182,36 @@ TEST_F(IngestTest, UnlocatableEventIsKeptAsInvalidShot) {
     EXPECT_EQ(rows("raw_shot_events"), 1);
 }
 
+TEST_F(IngestTest, ShotsOutsideARunningSessionAreKeptButNotScored) {
+    for (const char* state : {"PREPARATION", "PAUSED"}) {
+        ctx_.session_id =
+            est::test::insert_session(db_->connection(), athlete_, "SIMULATION", state);
+        const auto r = ingest(state[0] == 'P' && state[1] == 'R' ? 50 : 51,
+                              make_event(ctx_.layout, 4.0, 3.0));
+        ASSERT_EQ(r.outcome, IngestOutcome::Stored);
+        EXPECT_FALSE(r.score.has_value());
+        ASSERT_TRUE(r.status_reason.has_value());
+        EXPECT_EQ(*r.status_reason, std::string("fired while the session was ") + state);
+        est::data::Statement s(db_->connection(),
+                               "SELECT validation_status, x_mm, decimal_tenths IS NULL, "
+                               "status_reason FROM shots WHERE id = ?");
+        s.bind(1, r.shot_id);
+        ASSERT_TRUE(s.step());
+        EXPECT_EQ(s.column_text(0), "INVALID");
+        EXPECT_NEAR(s.column_double(1), 4.0, 0.01);  // position kept for the referee
+        EXPECT_EQ(s.column_int64(2), 1);
+        EXPECT_EQ(s.column_text(3), *r.status_reason);
+    }
+}
+
+TEST_F(IngestTest, ValidShotHasNoReasonAndFailedLocalizationSaysWhy) {
+    const auto ok = ingest(1, make_event(ctx_.layout, 0.0, 0.0));
+    EXPECT_FALSE(ok.status_reason.has_value());
+    const auto bad = ingest(2, make_event(ctx_.layout, 0.0, 0.0, 20.0, 2));
+    ASSERT_TRUE(bad.status_reason.has_value());
+    EXPECT_EQ(*bad.status_reason, "localization: TOO_FEW_CHANNELS");
+}
+
 TEST_F(IngestTest, LargeUncertaintyMarksBoundaryUncertain) {
     ctx_.localization.timing_sigma_us = 1.0;  // ~0.6 mm r95: wider than a pistol decimal (0.8 mm)
     const auto r = ingest(1, make_event(ctx_.layout, 20.0, 0.0));
@@ -191,6 +221,8 @@ TEST_F(IngestTest, LargeUncertaintyMarksBoundaryUncertain) {
     s.bind(1, r.shot_id);
     ASSERT_TRUE(s.step());
     EXPECT_EQ(s.column_text(0), "BOUNDARY_UNCERTAIN");
+    ASSERT_TRUE(r.status_reason.has_value());
+    EXPECT_NE(r.status_reason->find("spans"), std::string::npos);
 }
 
 TEST_F(IngestTest, SimulatorShotsAreRefusedInRealHardwareSession) {

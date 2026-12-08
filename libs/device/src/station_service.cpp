@@ -11,7 +11,11 @@ StationService::StationService(data::Database& db, LinkOptions link_options, QOb
     connect(&link_, &TargetLink::problem, this, &StationService::problem);
 }
 
-void StationService::setSession(SessionSetup setup) { session_ = std::move(setup); }
+void StationService::setSession(SessionSetup setup) {
+    session_ = std::move(setup);
+    // Shots held on the target while no session was set can now be stored.
+    link_.sendCommand(proto::CommandCode::ResendUnacked);
+}
 
 void StationService::clearSession() { session_.reset(); }
 
