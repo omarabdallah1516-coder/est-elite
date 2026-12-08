@@ -1,0 +1,11 @@
+/build/
+/out/
+/.vs/
+/.vscode/
+/vcpkg_installed/
+CMakeUserPresets.json
+*.user
+__pycache__/
+*.db
+*.db-wal
+*.db-shm

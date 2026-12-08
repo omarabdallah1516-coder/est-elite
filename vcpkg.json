@@ -1,0 +1,9 @@
+{
+  "name": "est-elite",
+  "version-string": "0.1.0",
+  "builtin-baseline": "c424a39c3297a88fd83c6c797fcc3be932afed2a",
+  "dependencies": [
+    "sqlite3",
+    "gtest"
+  ]
+}

@@ -1,0 +1,17 @@
+# Roadmap
+
+| Phase | Track | Exit criteria | State |
+| --- | --- | --- | --- |
+| 1. Analysis | Both | Architecture approved | Done (approved 2026-12-08) |
+| 1b. Hardware characterisation | Hardware | Measured timing noise per channel and mm accuracy on 100+ reference shots | Not started; needs hardware details |
+| 2. Foundation | Software | CI green on Windows and Linux; migration and backup tests pass | Linux verified locally; Windows CI pending first run |
+| 3. Scoring engine | Software | 100% reference dataset pass; property tests; cited rule values | Next |
+| 4. Localization and protocol | Software | Solver round trip < 1e-6 mm; uncertainty coverage 93–97%; fault injection | — |
+| 4b. Generation B hardware | Hardware | Pistol bench target met or real limit documented | — |
+| 5. Desktop UI | Software | Every control works with simulator and replay | — |
+| 6. Competition | Software | Two simulated targets run qualification and final | — |
+| 7. Analytics and reports | Software | Report numbers match database queries | — |
+| 8. Validation | Both | Acceptance thresholds met on hardware or limits documented | — |
+| 9. Delivery | Both | Clean install on fresh Windows 10 and 11 | — |
+
+Priority: air pistol first. Air rifle decimal scoring (0.125 mm) is a stretch goal.
