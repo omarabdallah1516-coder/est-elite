@@ -23,9 +23,14 @@ add_executable(est_tests
     scoring/reference_dataset_test.cpp
     scoring/property_test.cpp
     scoring/statistics_test.cpp
-    rules/rule_set_test.cpp)
+    rules/rule_set_test.cpp
+    locate/localize_test.cpp
+    locate/calibrate_test.cpp
+    sim/acoustic_model_test.cpp
+    proto/proto_test.cpp)
 target_link_libraries(est_tests PRIVATE
-    est::core est::data est::scoring est::rules nlohmann_json::nlohmann_json GTest::gtest_main)
+    est::core est::data est::scoring est::rules est::locate est::sim est::proto
+    nlohmann_json::nlohmann_json GTest::gtest_main)
 target_include_directories(est_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/scoring)
 target_compile_definitions(est_tests PRIVATE
     EST_REFERENCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}/reference")

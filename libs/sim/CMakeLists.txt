@@ -1,0 +1,5 @@
+add_library(est_sim src/acoustic_model.cpp)
+add_library(est::sim ALIAS est_sim)
+target_include_directories(est_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+target_link_libraries(est_sim PUBLIC est::locate est::core)
+est_set_warnings(est_sim)
