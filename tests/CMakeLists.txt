@@ -28,9 +28,10 @@ add_executable(est_tests
     locate/calibrate_test.cpp
     sim/acoustic_model_test.cpp
     proto/proto_test.cpp
-    pipeline/ingest_test.cpp)
+    pipeline/ingest_test.cpp
+    session/session_test.cpp)
 target_link_libraries(est_tests PRIVATE
-    est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline
+    est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline est::session
     nlohmann_json::nlohmann_json GTest::gtest_main)
 target_include_directories(est_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/scoring)
 target_compile_definitions(est_tests PRIVATE

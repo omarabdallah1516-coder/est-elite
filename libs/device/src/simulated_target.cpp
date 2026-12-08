@@ -108,6 +108,20 @@ void SimulatedTarget::onClientReadyRead() {
         reinterpret_cast<const std::uint8_t*>(bytes.constData()),
         static_cast<std::size_t>(bytes.size())));
     while (auto frame = decoder_.next()) {
+        if (frame->type == proto::MessageType::Command) {
+            try {
+                if (proto::decode_command(frame->payload).code ==
+                    proto::CommandCode::ResendUnacked) {
+                    for (const auto& [sequence, payload] : pending_) {
+                        sendFrame(proto::MessageType::ShotEvent, sequence, payload);
+                        ++shots_sent_;
+                    }
+                }
+            } catch (const proto::DecodeError&) {
+                // unknown command: ignored, as the firmware will do
+            }
+            continue;
+        }
         if (frame->type != proto::MessageType::Ack || ignore_acks_) {
             continue;
         }

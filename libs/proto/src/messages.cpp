@@ -154,6 +154,22 @@ Beacon decode_beacon(const std::vector<std::uint8_t>& payload) {
     return m;
 }
 
+std::vector<std::uint8_t> encode(const Command& m) {
+    Writer w;
+    w.put(static_cast<std::uint8_t>(m.code));
+    return w.bytes;
+}
+
+Command decode_command(const std::vector<std::uint8_t>& payload) {
+    Reader r(payload);
+    const auto code = r.get<std::uint8_t>();
+    r.finish();
+    if (code != static_cast<std::uint8_t>(CommandCode::ResendUnacked)) {
+        throw DecodeError("unknown command code");
+    }
+    return Command{static_cast<CommandCode>(code)};
+}
+
 Hello decode_hello(const std::vector<std::uint8_t>& payload) {
     Reader r(payload);
     Hello m;

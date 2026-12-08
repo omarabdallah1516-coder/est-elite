@@ -47,6 +47,8 @@ public:
     /// Acknowledges a stored shot. Returns false if not connected (the target will
     /// resend the shot after reconnecting, and it will then be classified a duplicate).
     bool sendAck(std::uint32_t sequence);
+    /// Sends a command; returns false if not connected.
+    bool sendCommand(proto::CommandCode code);
 
     [[nodiscard]] State state() const noexcept { return state_; }
     [[nodiscard]] const std::optional<proto::Hello>& hello() const noexcept { return hello_; }

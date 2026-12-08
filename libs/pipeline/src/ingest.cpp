@@ -1,5 +1,6 @@
 #include "est/pipeline/ingest.hpp"
 
+#include <cstdio>
 #include <stdexcept>
 
 #include "est/core/time.hpp"
@@ -118,13 +119,28 @@ IngestResult ingest_shot(data::Database& db, const IngestContext& ctx, std::uint
                          locate::speed_of_sound_mm_per_us(temperature), ctx.localization);
 
     std::string status = "INVALID";
-    if (result.localization.status == locate::LocalizationStatus::Ok) {
+    std::optional<std::string> reason;
+    const bool located = result.localization.status == locate::LocalizationStatus::Ok;
+    if (!located) {
+        reason = "localization: " + std::string(locate::to_string(result.localization.status));
+    } else if (state != "RUNNING") {
+        // Kept on record with its position for the referee, but not scored.
+        reason = "fired while the session was " + state;
+    } else {
         const auto& p = result.localization.position;
         result.score = scoring::score_shot(*ctx.target, p.x_mm, p.y_mm);
         result.range = scoring::score_range(*ctx.target, p.x_mm, p.y_mm,
                                             result.localization.uncertainty_95_mm);
         status = result.range->boundary_uncertain ? "BOUNDARY_UNCERTAIN" : "VALID";
+        if (result.range->boundary_uncertain) {
+            char text[128];
+            std::snprintf(text, sizeof text, "95%% uncertainty %.3f mm spans %d to %d tenths",
+                          result.localization.uncertainty_95_mm,
+                          result.range->min_decimal_tenths, result.range->max_decimal_tenths);
+            reason = text;
+        }
     }
+    result.status_reason = reason;
 
     {
         data::Statement next(c,
@@ -139,22 +155,31 @@ IngestResult ingest_shot(data::Database& db, const IngestContext& ctx, std::uint
     data::Statement shot(c,
                          "INSERT INTO shots(session_id, raw_event_id, is_sighter, shot_number, "
                          "series_number, x_mm, y_mm, decimal_tenths, integer_score, inner_ten, "
-                         "shot_at, uncertainty_mm, data_source, validation_status) "
-                         "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+                         "shot_at, uncertainty_mm, data_source, validation_status, "
+                         "status_reason) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
     shot.bind(1, ctx.session_id)
         .bind(2, result.raw_event_id)
         .bind(3, static_cast<std::int64_t>(ctx.sighter ? 1 : 0))
         .bind(4, static_cast<std::int64_t>(result.shot_number))
         .bind(5, static_cast<std::int64_t>(result.series_number));
-    if (result.score) {
+    if (located) {
         shot.bind(6, result.localization.position.x_mm)
             .bind(7, result.localization.position.y_mm)
-            .bind(8, static_cast<std::int64_t>(result.score->decimal_tenths))
-            .bind(9, static_cast<std::int64_t>(result.score->integer_score))
-            .bind(10, static_cast<std::int64_t>(result.score->inner_ten ? 1 : 0))
             .bind(12, result.localization.uncertainty_95_mm);
     } else {
-        shot.bind_null(6).bind_null(7).bind_null(8).bind_null(9).bind_null(10).bind_null(12);
+        shot.bind_null(6).bind_null(7).bind_null(12);
+    }
+    if (result.score) {
+        shot.bind(8, static_cast<std::int64_t>(result.score->decimal_tenths))
+            .bind(9, static_cast<std::int64_t>(result.score->integer_score))
+            .bind(10, static_cast<std::int64_t>(result.score->inner_ten ? 1 : 0));
+    } else {
+        shot.bind_null(8).bind_null(9).bind_null(10);
+    }
+    if (reason) {
+        shot.bind(15, *reason);
+    } else {
+        shot.bind_null(15);
     }
     shot.bind(11, now_text()).bind(13, source).bind(14, status).run();
     result.shot_id = c.last_insert_rowid();

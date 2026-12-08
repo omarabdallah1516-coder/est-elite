@@ -181,6 +181,16 @@ TEST(Messages, BeaconRoundTripAndValidation) {
     EXPECT_THROW((void)est::proto::decode_beacon(bytes), est::proto::DecodeError);
 }
 
+TEST(Messages, CommandRoundTripAndUnknownCodes) {
+    const auto bytes = encode(est::proto::Command{est::proto::CommandCode::ResendUnacked});
+    EXPECT_EQ(bytes, (std::vector<std::uint8_t>{0x01}));
+    EXPECT_EQ(est::proto::decode_command(bytes).code, est::proto::CommandCode::ResendUnacked);
+    EXPECT_THROW((void)est::proto::decode_command({0x00}), est::proto::DecodeError);
+    EXPECT_THROW((void)est::proto::decode_command({0x7f}), est::proto::DecodeError);
+    EXPECT_THROW((void)est::proto::decode_command({}), est::proto::DecodeError);
+    EXPECT_THROW((void)est::proto::decode_command({0x01, 0x00}), est::proto::DecodeError);
+}
+
 TEST(Messages, TicksConvertToMicroseconds) {
     const auto set = to_arrival_set(sample_shot());
     ASSERT_EQ(set.arrival_us.size(), 4U);

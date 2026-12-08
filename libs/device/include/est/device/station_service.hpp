@@ -35,8 +35,8 @@ public:
     void start() { link_.start(); }
     void stop() { link_.stop(); }
 
-    /// Starts scoring into a session. Shots that arrive while no session is set are held
-    /// by the target and delivered after the next reconnect.
+    /// Starts scoring into a session. Shots that arrived while no session was set were
+    /// held by the target; this asks the target to resend them now.
     void setSession(SessionSetup setup);
     void clearSession();
     /// Switches between sighting and match shots for the current session.

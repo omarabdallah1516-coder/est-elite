@@ -210,4 +210,14 @@ const RuleSet& find_builtin(std::string_view code, std::string_view version) {
     throw RuleSetError("no built-in rule set " + std::string(code) + " " + std::string(version));
 }
 
+std::string_view builtin_rule_set_text(std::string_view code, std::string_view version) {
+    for (const EmbeddedText& file : builtin_rule_set_files()) {
+        const RuleSet set = parse_rule_set(file.text);
+        if (set.target.code == code && set.target.version == version) {
+            return file.text;
+        }
+    }
+    throw RuleSetError("no built-in rule set " + std::string(code) + " " + std::string(version));
+}
+
 }  // namespace est::rules
