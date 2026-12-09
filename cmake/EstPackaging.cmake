@@ -24,7 +24,13 @@ if(WIN32)
     if(DEFINED QT6_INSTALL_PREFIX)
         list(APPEND EST_RUNTIME_SEARCH_DIRS "${QT6_INSTALL_PREFIX}/bin")
     endif()
-    install(TARGETS ${EST_PROGRAMS}
+    # Dependencies are resolved from est-desktop only: vcpkg copies sqlite3.dll next to
+    # every program in the build tree, and one set over all programs would see each copy
+    # as a conflicting path. The other programs need a subset of the same DLLs, which
+    # land in the same folder.
+    list(REMOVE_ITEM EST_PROGRAMS est-desktop)
+    install(TARGETS ${EST_PROGRAMS} RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(TARGETS est-desktop
         RUNTIME_DEPENDENCIES
             PRE_EXCLUDE_REGEXES "^api-ms-" "^ext-ms-"
             POST_EXCLUDE_REGEXES ".*[Ss]ystem32/.*\\.dll$" ".*[Ww]indows/.*\\.dll$"
