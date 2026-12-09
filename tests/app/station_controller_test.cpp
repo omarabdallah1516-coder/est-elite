@@ -5,12 +5,15 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
 #include <cmath>
 #include <functional>
+#include <vector>
 
 #include "../data/test_support.hpp"
 #include "../locate/layouts.hpp"
 #include "est/app/station_controller.hpp"
+#include "est/calibration/profile.hpp"
 #include "est/device/simulated_target.hpp"
 
 using est::app::StationController;
@@ -177,4 +180,89 @@ TEST_F(ControllerTest, AthleteValidationErrorsReachTheUi) {
               0);
     EXPECT_EQ(controller_->athletes().size(), 2);
     EXPECT_EQ(controller_->ruleSets().size(), 2);
+}
+
+TEST(StationCalibration, SessionsAfterCalibrationUseTheStoredProfile) {
+    est::test::TempDir dir;
+    est::device::SimulatedTargetOptions sim;
+    sim.device_id = QStringLiteral("SIM-CAL-7");
+    sim.model.true_layout = est::test::square_layout();
+    sim.model.true_layout.positions = {{-101.4, 99.2}, {100.9, 101.3}, {99.2, -100.8},
+                                       {-100.6, -98.7}};
+    sim.model.true_layout.channel_delay_us = {1.5, -0.5, 0.25, -1.25};
+    sim.model.timing_sigma_us = 0.05;
+    sim.heartbeat_interval_ms = 100;
+    est::device::SimulatedTarget target(sim);
+    ASSERT_TRUE(target.listen());
+
+    StationController::Options o;
+    o.database_path = QString::fromStdString((dir.path() / "est.db").string());
+    o.actor = QStringLiteral("test-officer");
+    o.discovery_port = 0;
+    StationController controller(o);
+    const qint64 athlete =
+        controller.createAthlete(QStringLiteral("Cal"), QStringLiteral("Brator"), QString());
+    ASSERT_TRUE(controller.connectToTarget(QStringLiteral("127.0.0.1"), target.port()));
+    ASSERT_TRUE(wait_for([&] { return controller.targetOnline(); }));
+
+    std::vector<est::locate::Point2> grid;
+    for (double x = -60.0; x <= 60.0; x += 30.0) {
+        for (double y = -60.0; y <= 60.0; y += 30.0) {
+            grid.push_back({x, y});
+        }
+    }
+    // Fires the grid as match shots and returns the worst position error.
+    const auto shoot_grid = [&]() {
+        EXPECT_TRUE(controller.startSession(athlete, QStringLiteral("TRAINING"),
+                                            QStringLiteral("ISSF_10M_AIR_PISTOL"),
+                                            QStringLiteral("2023.3"), 0))
+            << controller.lastError().toStdString();
+        EXPECT_TRUE(controller.setSighterMode(false));
+        for (const auto& p : grid) {
+            target.fire(p);
+        }
+        EXPECT_TRUE(wait_for([&] {
+            return controller.shots()->rowCount() == static_cast<int>(grid.size());
+        }));
+        double worst = 0.0;
+        const auto& items = controller.shots()->items();
+        for (std::size_t i = 0; i < items.size(); ++i) {
+            EXPECT_TRUE(items[i].located);
+            worst = std::max(worst, std::hypot(items[i].x_mm - grid[i].x_mm,
+                                               items[i].y_mm - grid[i].y_mm));
+        }
+        EXPECT_TRUE(controller.completeSession());
+        return worst;
+    };
+
+    // 1. Uncalibrated: nominal layout, millimetres off.
+    const double before = shoot_grid();
+    EXPECT_FALSE(controller.layoutCalibrated());
+    EXPECT_EQ(controller.calibrationProfileId(), 0);
+    EXPECT_GT(before, 1.0);
+    const qint64 reference_session = controller.sessionId();
+
+    // 2. Calibrate from that session with the true positions as the reference.
+    std::vector<est::validation::ReferenceShot> reference;
+    for (std::size_t i = 0; i < grid.size(); ++i) {
+        reference.push_back({static_cast<int>(i + 1), grid[i]});
+    }
+    est::calibration::FitOptions fit;
+    fit.initial = est::test::square_layout();
+    fit.timing_sigma_us = 0.05;
+    const auto report = est::calibration::fit_from_session(controller.database(),
+                                                           reference_session, reference, fit);
+    ASSERT_TRUE(report.acceptable()) << report.problems.front();
+    const auto profile = est::calibration::store_profile(controller.database(), report, "officer");
+
+    // 3. The next session picks the profile up, records it and is accurate.
+    const double after = shoot_grid();
+    EXPECT_TRUE(controller.layoutCalibrated());
+    EXPECT_EQ(controller.calibrationProfileId(), profile);
+    EXPECT_TRUE(controller.calibrationText().startsWith(QStringLiteral("Calibration profile")));
+    EXPECT_EQ(est::calibration::session_profile_id(controller.database(), controller.sessionId()),
+              profile);
+    EXPECT_FALSE(
+        est::calibration::session_profile_id(controller.database(), reference_session));
+    EXPECT_LT(after, 0.3);
 }

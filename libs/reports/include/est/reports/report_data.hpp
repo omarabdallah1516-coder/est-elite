@@ -34,6 +34,8 @@ struct SessionReport {
     std::optional<std::string> started_at;
     std::optional<std::string> ended_at;
     std::optional<int> planned_shots;
+    /// Which sensor geometry located the shots: a calibration profile or the nominal layout.
+    std::string calibration;
     std::vector<session::EffectiveShot> shots;
     session::SessionSummary summary;
     /// Over the counted match shots (valid or near a line, not sighters, not invalid).

@@ -33,9 +33,10 @@ add_executable(est_tests
     session/corrections_test.cpp
     session/final_test.cpp
     validation/validation_test.cpp
+    calibration/calibration_test.cpp
     session/competition_test.cpp)
 target_link_libraries(est_tests PRIVATE
-    est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline est::session est::validation
+    est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline est::session est::validation est::calibration
     nlohmann_json::nlohmann_json GTest::gtest_main)
 target_include_directories(est_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/scoring)
 target_compile_definitions(est_tests PRIVATE
@@ -80,3 +81,11 @@ target_link_libraries(est_report_tests PRIVATE est::reports est::session est::ru
     Qt6::Gui GTest::gtest)
 est_set_warnings(est_report_tests)
 gtest_discover_tests(est_report_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60)
+
+# Command-line tools: usage errors and an empty database.
+add_test(NAME Cli.EstCalibrateUsage COMMAND est-calibrate)
+set_tests_properties(Cli.EstCalibrateUsage PROPERTIES WILL_FAIL TRUE)
+add_test(NAME Cli.EstCalibrateListsAnEmptyDatabase
+         COMMAND est-calibrate list --database ${CMAKE_CURRENT_BINARY_DIR}/cli-empty.db)
+set_tests_properties(Cli.EstCalibrateListsAnEmptyDatabase PROPERTIES
+                     PASS_REGULAR_EXPRESSION "No calibration profiles")

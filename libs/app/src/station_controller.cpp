@@ -87,6 +87,7 @@ void StationController::rebuildStation(const device::LinkOptions& link) {
             [this](std::int64_t, const proto::Hello& hello) {
                 hello_ = hello;
                 emit connectionChanged();
+                emit targetIdentified();
             });
     connect(station_.get(), &device::StationService::shotStored, this,
             &StationController::onShotStored);
@@ -128,6 +129,13 @@ void StationController::disconnectTarget() {
     emit connectionChanged();
 }
 
+void StationController::releaseTargetClaim() {
+    if (hello_) {
+        hello_.reset();
+        emit connectionChanged();
+    }
+}
+
 void StationController::refuseTarget(const QString& reason) {
     disconnectTarget();
     fail(reason);
@@ -149,6 +157,16 @@ QString StationController::connectionState() const {
 
 bool StationController::targetOnline() const {
     return station_ && station_->link().state() == device::TargetLink::State::Online && hello_;
+}
+
+QString StationController::calibrationText() const {
+    if (!profile_) {
+        return QStringLiteral("Not calibrated: nominal sensor layout");
+    }
+    return QStringLiteral("Calibration profile %1 (%2), ±%3 mm added")
+        .arg(profile_->id)
+        .arg(q(profile_->created_at.substr(0, 10)))
+        .arg(profile_->model_sigma_mm, 0, 'f', 2);
 }
 
 QString StationController::deviceName() const { return hello_ ? q(hello_->device_id) : QString(); }
@@ -306,8 +324,26 @@ bool StationController::startPreparedSession(qint64 session_id) {
 
 bool StationController::beginSession(std::int64_t id) {
     try {
+        // The target's newest calibration profile, recorded with the session before it
+        // starts so the shots can always be traced to the geometry they were located with.
+        std::optional<calibration::Profile> profile;
+        const auto bound = calibration::session_profile_id(*db_, id);
+        const auto device = station_->deviceId();
+        if (bound) {
+            profile = calibration::find_profile(*db_, *bound);
+            if (!profile || !device || profile->device_id != *device) {
+                return fail(QStringLiteral("this session was prepared with the calibration "
+                                           "of another target"));
+            }
+        } else if (device) {
+            profile = calibration::latest_profile(*db_, *device);
+            if (profile) {
+                calibration::bind_session(*db_, id, profile->id);
+            }
+        }
         session_ = session::apply_event(*db_, id, session::SessionEvent::Start,
                                         options_.actor.toStdString());
+        profile_ = std::move(profile);
         target_ = &rules::find_builtin(session_->rule_set_code, session_->rule_set_version).target;
         const auto athlete = session::find_athlete(*db_, session_->athlete_id);
         athlete_name_ = athlete ? q(athlete->last_name) + QStringLiteral(", ") +
@@ -320,13 +356,18 @@ bool StationController::beginSession(std::int64_t id) {
     sighter_mode_ = session::sighters_allowed(*db_, session_->id);  // start with sighters
     device::StationService::SessionSetup setup;
     setup.session_id = session_->id;
-    const double h = options_.nominal_sensor_half_mm;
-    setup.layout = {{{-h, h}, {h, h}, {h, -h}, {-h, -h}}, {0.0, 0.0, 0.0, 0.0}};
     setup.target = target_;
-    // The simulator's sensors are exactly where the nominal layout says; a real target's
-    // are not known until it is calibrated.
-    setup.localization.model_sigma_mm =
-        simulatedTarget() ? 0.0 : options_.uncalibrated_model_sigma_mm;
+    if (profile_) {
+        setup.layout = profile_->layout;
+        setup.localization.model_sigma_mm = profile_->model_sigma_mm;
+    } else {
+        const double h = options_.nominal_sensor_half_mm;
+        setup.layout = {{{-h, h}, {h, h}, {h, -h}, {-h, -h}}, {0.0, 0.0, 0.0, 0.0}};
+        // The simulator's sensors are exactly where the nominal layout says; a real
+        // target's are not known until it is calibrated.
+        setup.localization.model_sigma_mm =
+            simulatedTarget() ? 0.0 : options_.uncalibrated_model_sigma_mm;
+    }
     setup.sighter = sighter_mode_;
     station_->setSession(setup);
     refreshSummary();

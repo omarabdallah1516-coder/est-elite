@@ -87,3 +87,40 @@ TEST(Calibrate, RefusesWithTooFewEvents) {
                                                        {{10, 0}, model.simulate({10, 0}, 0)}};
     EXPECT_THROW((void)est::locate::calibrate(layout, events, 0.343), std::invalid_argument);
 }
+
+TEST(Calibrate, UsesEachEventsOwnSpeedOfSound) {
+    auto truth = est::test::square_layout();
+    truth.positions[1] = {100.8, 101.4};
+    truth.channel_delay_us = {0.5, -0.5, 0.25, -0.25};
+    std::vector<est::locate::ReferenceEvent> events;
+    for (const double temperature : {14.0, 26.0}) {
+        est::sim::AcousticModelConfig config;
+        config.true_layout = truth;
+        config.temperature_c = temperature;
+        config.timing_sigma_us = 0.02;
+        config.seed = 5;
+        est::sim::AcousticTargetModel model(config);
+        for (auto e : reference_grid(model)) {
+            e.speed_mm_per_us = est::locate::speed_of_sound_mm_per_us(temperature);
+            events.push_back(e);
+        }
+    }
+    const double c20 = est::locate::speed_of_sound_mm_per_us(20.0);
+    const est::locate::CalibrationOptions options{.timing_sigma_us = 0.02, .max_iterations = 100};
+    const auto fit = est::locate::calibrate(est::test::square_layout(), events, c20, options);
+    ASSERT_TRUE(fit.converged);
+    EXPECT_LT(fit.residual_rms_us, 0.03);
+    EXPECT_LT(std::hypot(fit.layout.positions[1].x_mm - 100.8,
+                         fit.layout.positions[1].y_mm - 101.4),
+              0.1);
+    // Ignoring the temperature leaves a misfit far above the timing noise.
+    for (auto& e : events) {
+        e.speed_mm_per_us = 0.0;
+    }
+    const auto blind = est::locate::calibrate(est::test::square_layout(), events, c20, options);
+    EXPECT_GT(blind.residual_rms_us, 0.1);
+
+    events.front().speed_mm_per_us = -1.0;
+    EXPECT_THROW((void)est::locate::calibrate(est::test::square_layout(), events, c20, options),
+                 std::invalid_argument);
+}

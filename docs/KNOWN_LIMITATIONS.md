@@ -14,7 +14,11 @@ enforced (the software refuses) or reported (status, flag or log message).
   change the decimal score are stored as `BOUNDARY_UNCERTAIN`, not as clean results.
 - The 95 % radius includes a calibration term (`model_sigma_mm`). A real target on the
   nominal (uncalibrated) layout uses 1 mm, so most of its shots are flagged near a line
-  until calibration profiles can be recorded from the app. See `VALIDATION.md`.
+  until it is calibrated with `est-calibrate` (see `CALIBRATION_GUIDE.md`). A calibrated
+  target uses the term measured by the calibration's leave-one-out check.
+- Calibration has only been exercised with simulated targets. Its accuracy on a real
+  target depends on how well the reference positions are measured; that error is part
+  of the leave-one-out figure and cannot be separated from the target's own error.
 
 ## Rules
 
@@ -45,8 +49,12 @@ enforced (the software refuses) or reported (status, flag or log message).
   their target addresses are not remembered yet.
 - A target can serve one station at a time; a second station that connects to the same
   device id is disconnected with a message.
-- Sensor positions use a nominal 200 mm square until calibration profiles can be
-  recorded from the app; the UI says so in a permanent banner.
+- A target without a calibration profile uses a nominal 200 mm sensor square; the UI says
+  so in a permanent banner. Calibration is fitted with the `est-calibrate` command-line
+  tool, not from inside the app; the app picks the newest profile up when a session
+  starts and records it with the session.
+- The nominal layout is a 4-sensor square. Targets with another sensor count or shape
+  need their nominal layout added before they can be calibrated.
 - The operator recorded in the audit log is the operating-system user name; there are
   no application accounts or roles yet.
 - The UI is in English only for now; Arabic and right-to-left layout are planned.
