@@ -325,6 +325,25 @@ Item {
                                 }
                             }
                         }
+                        RowLayout {
+                            Label { text: "Report" }
+                            Button { objectName: "exportPdfButton"; text: "PDF"; onClicked: controller.exportSessionReport("PDF") }
+                            Button { objectName: "exportXlsxButton"; text: "Excel"; onClicked: controller.exportSessionReport("XLSX") }
+                            Button { objectName: "exportCsvButton"; text: "CSV"; onClicked: controller.exportSessionReport("CSV") }
+                            Button {
+                                text: "Open folder"
+                                visible: controller.lastExport !== ""
+                                onClicked: Qt.openUrlExternally(controller.reportsFolderUrl)
+                            }
+                        }
+                        Label {
+                            objectName: "lastExportLabel"
+                            Layout.fillWidth: true
+                            visible: controller.lastExport !== ""
+                            text: "Saved: " + controller.lastExport
+                            elide: Text.ElideMiddle
+                            color: "#2a6a2a"
+                        }
                     }
                 }
 

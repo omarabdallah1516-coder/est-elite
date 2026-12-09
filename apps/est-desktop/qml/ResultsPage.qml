@@ -7,6 +7,7 @@ import QtQuick.Layouts
 Item {
     id: page
     required property var competition
+    readonly property string stage: stageTabs.currentIndex === 0 ? "QUALIFICATION" : "FINAL"
 
     ColumnLayout {
         anchors.fill: parent
@@ -18,6 +19,26 @@ Item {
                                                  : "No competition selected"
             font.pixelSize: 24
             font.bold: true
+        }
+        RowLayout {
+            visible: page.competition.currentId > 0
+            Label { text: "Export " + (stageTabs.currentIndex === 0 ? "qualification" : "final") }
+            Button { objectName: "resultsPdfButton"; text: "PDF"; onClicked: page.competition.exportResults(page.stage, "PDF") }
+            Button { objectName: "resultsXlsxButton"; text: "Excel"; onClicked: page.competition.exportResults(page.stage, "XLSX") }
+            Button { objectName: "resultsCsvButton"; text: "CSV"; onClicked: page.competition.exportResults(page.stage, "CSV") }
+            Button {
+                text: "Open folder"
+                visible: page.competition.lastExport !== ""
+                onClicked: Qt.openUrlExternally(page.competition.reportsFolderUrl)
+            }
+            Label {
+                objectName: "resultsExportLabel"
+                Layout.fillWidth: true
+                text: page.competition.lastExport !== "" ? "Saved: " + page.competition.lastExport
+                      : page.competition.lastError
+                color: page.competition.lastExport !== "" ? "#2a6a2a" : "#721c24"
+                elide: Text.ElideMiddle
+            }
         }
         TabBar {
             id: stageTabs

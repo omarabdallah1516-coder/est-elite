@@ -23,7 +23,8 @@ RangeController::RangeController(Options options, QObject* parent)
                                  .arg(options_.discovery_port)
                                  .arg(discovery_.errorString());
     }
-    competition_ = std::make_unique<CompetitionController>(db_, options_.actor);
+    competition_ = std::make_unique<CompetitionController>(db_, options_.actor,
+                                                          options_.reports_directory);
     connect(competition_.get(), &CompetitionController::athletesChanged, this,
             &RangeController::propagateAthletes);
     for (int i = 0; i < std::max(1, options_.initial_stations); ++i) {
@@ -49,6 +50,7 @@ int RangeController::addStation() {
     o.link = options_.link;
     o.name = QStringLiteral("Station %1").arg(next_number_++);
     o.database = db_;
+    o.reports_directory = options_.reports_directory;
     o.discovery = &discovery_;
     auto station = std::make_unique<StationController>(std::move(o));
     StationController* s = station.get();

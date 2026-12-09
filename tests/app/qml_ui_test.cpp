@@ -2,6 +2,7 @@
 // simulated target, and fails on any QML warning (binding errors, type errors).
 
 #include <QElapsedTimer>
+#include <QFile>
 #include <QGuiApplication>
 #include <QMetaObject>
 #include <QQmlApplicationEngine>
@@ -223,6 +224,7 @@ TEST(QmlUi, RunsACompetitionWithTwoStationsLiveResultsAndARefereeDecision) {
     est::app::RangeController::Options o;
     o.database_path = QString::fromStdString((dir.path() / "est.db").string());
     o.discovery_port = 0;
+    o.reports_directory = QString::fromStdString((dir.path() / "reports").string());
     est::app::RangeController range(o);
     auto& comp = *range.competition();
 
@@ -306,6 +308,15 @@ TEST(QmlUi, RunsACompetitionWithTwoStationsLiveResultsAndARefereeDecision) {
     const QVariantMap leader = comp.ranking()[0].toMap();
     EXPECT_EQ(leader.value("name").toString(), second->athleteName());
     EXPECT_EQ(leader.value("total").toString(), QStringLiteral("9"));
+
+    // Reports through the buttons: the station's PDF and the results' Excel file.
+    click(find(station_panels[0], "exportPdfButton"));
+    EXPECT_TRUE(first->lastExport().endsWith(".pdf")) << first->lastError().toStdString();
+    EXPECT_TRUE(QFile::exists(first->lastExport()));
+    click(find(root, "resultsXlsxButton"));
+    EXPECT_TRUE(comp.lastExport().endsWith(".xlsx")) << comp.lastError().toStdString();
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(find(root, "resultsExportLabel")->property("text").toString().contains(".xlsx"));
 
     if (const QString path = qEnvironmentVariable("EST_UI_RESULTS_SCREENSHOT"); !path.isEmpty()) {
         find(root, "pageTabs")->setProperty("currentIndex", 2);

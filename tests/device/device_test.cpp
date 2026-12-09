@@ -2,6 +2,7 @@
 // StationService -> ingest pipeline -> SQLite. All data here is SIMULATION data.
 
 #include <QCoreApplication>
+#include <QGuiApplication>
 #include <QElapsedTimer>
 #include <QNetworkInterface>
 #include <QNetworkProxy>
@@ -419,7 +420,10 @@ TEST(Proxy, DeviceSocketsNeverUseASystemProxy) {
 }
 
 int main(int argc, char** argv) {
-    QCoreApplication app(argc, argv);
+    // QGuiApplication (offscreen): the station tests also export PDF reports, which need
+    // fonts. The device code itself uses Qt Core and Network only.
+    qputenv("QT_QPA_PLATFORM", "offscreen");
+    QGuiApplication app(argc, argv);
     ::testing::InitGoogleTest(&argc, argv);
     return RUN_ALL_TESTS();
 }

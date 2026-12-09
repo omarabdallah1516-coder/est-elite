@@ -3,6 +3,7 @@
 
 #include <QCoreApplication>
 #include <QElapsedTimer>
+#include <QFile>
 
 #include <gtest/gtest.h>
 
@@ -63,6 +64,7 @@ protected:
         o.link.min_backoff_ms = 50;
         o.link.max_backoff_ms = 200;
         o.initial_stations = 2;
+        o.reports_directory = QString::fromStdString((dir_.path() / "reports").string());
         range_.emplace(o);
     }
 
@@ -205,6 +207,53 @@ TEST_F(RangeTest, RefereeCorrectionsChangeTheShotAndTheRanking) {
     EXPECT_EQ(history[1].toMap().value("reason").toString(), QStringLiteral("gauge"));
     // The original shot record is untouched.
     EXPECT_EQ(est::test::count_rows(range_->database().connection(), "shot_corrections"), 2);
+}
+
+TEST_F(RangeTest, ExportsSessionAndResultReportsInEveryFormat) {
+    simulation_competition();
+    start_match(0, enter("Hassan", 1));
+    StationController* s = range_->station(0);
+    fire(0, 0.0, 0.0, 1);
+    fire(0, 10.0, 0.0, 2);
+
+    const QString pdf = s->exportSessionReport(QStringLiteral("PDF"));
+    ASSERT_FALSE(pdf.isEmpty()) << s->lastError().toStdString();
+    EXPECT_TRUE(pdf.endsWith(".pdf"));
+    QFile pdf_file(pdf);
+    ASSERT_TRUE(pdf_file.open(QIODevice::ReadOnly));
+    EXPECT_TRUE(pdf_file.read(5).startsWith("%PDF-"));
+    EXPECT_EQ(s->lastExport(), pdf);
+
+    const QString xlsx = s->exportSessionReport(QStringLiteral("XLSX"));
+    ASSERT_TRUE(xlsx.endsWith(".xlsx")) << s->lastError().toStdString();
+    QFile xlsx_file(xlsx);
+    ASSERT_TRUE(xlsx_file.open(QIODevice::ReadOnly));
+    EXPECT_TRUE(xlsx_file.read(2) == "PK");
+
+    const QString csv = s->exportSessionReport(QStringLiteral("CSV"));
+    ASSERT_TRUE(csv.endsWith("-Report.csv")) << csv.toStdString();
+    QFile csv_file(csv);
+    ASSERT_TRUE(csv_file.open(QIODevice::ReadOnly));
+    const QString text = QString::fromUtf8(csv_file.readAll());
+    EXPECT_TRUE(text.contains(QStringLiteral("Total (decimal),") + s->totalText())) << text.toStdString();
+    EXPECT_TRUE(text.contains(QStringLiteral("Data source,SIMULATION")));
+    EXPECT_TRUE(QFile::exists(QString(csv).replace("-Report.csv", "-Shots.csv")));
+
+    EXPECT_TRUE(s->exportSessionReport(QStringLiteral("DOCX")).isEmpty());
+    EXPECT_TRUE(s->lastError().contains(QStringLiteral("unknown report format")));
+
+    auto& c = comp();
+    const QString results = c.exportResults(QStringLiteral("QUALIFICATION"), QStringLiteral("CSV"));
+    ASSERT_FALSE(results.isEmpty()) << c.lastError().toStdString();
+    QFile results_file(QString(results).replace("-Report.csv", "-Qualification.csv"));
+    ASSERT_TRUE(results_file.open(QIODevice::ReadOnly)) << results_file.fileName().toStdString();
+    const QString rows = QString::fromUtf8(results_file.readAll());
+    EXPECT_TRUE(rows.contains(QStringLiteral("\"Hassan, A\""))) << rows.toStdString();
+    EXPECT_TRUE(rows.contains(c.ranking()[0].toMap().value("total").toString()));
+    EXPECT_FALSE(c.exportResults(QStringLiteral("QUALIFICATION"), QStringLiteral("PDF")).isEmpty())
+        << c.lastError().toStdString();
+    EXPECT_TRUE(c.exportResults(QStringLiteral("FINAL"), QStringLiteral("PDF")).isEmpty());
+    EXPECT_TRUE(c.lastError().contains(QStringLiteral("no final")));
 }
 
 TEST_F(RangeTest, CompetitionDataSourceMustMatchTheTarget) {

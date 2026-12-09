@@ -33,6 +33,7 @@ public:
         device::LinkOptions link;
         quint16 discovery_port = device::kDefaultDiscoveryPort;  ///< 0: no discovery
         int initial_stations = 1;
+        QString reports_directory;  ///< empty: exports refused with a message
     };
 
     explicit RangeController(Options options, QObject* parent = nullptr);
