@@ -68,7 +68,7 @@ protected:
     qint64 simulation_competition() {
         const auto id = comp().createCompetition(
             QStringLiteral("Club match"), QString(), QStringLiteral("ISSF_10M_AIR_PISTOL"),
-            QStringLiteral("2023.2"), QStringLiteral("SIMULATION"));
+            QStringLiteral("2023.3"), QStringLiteral("SIMULATION"));
         EXPECT_GT(id, 0) << comp().lastError().toStdString();
         return id;
     }
@@ -207,7 +207,7 @@ TEST_F(RangeTest, RefereeCorrectionsChangeTheShotAndTheRanking) {
 TEST_F(RangeTest, CompetitionDataSourceMustMatchTheTarget) {
     const auto id = comp().createCompetition(QStringLiteral("Real match"), QString(),
                                              QStringLiteral("ISSF_10M_AIR_PISTOL"),
-                                             QStringLiteral("2023.2"),
+                                             QStringLiteral("2023.3"),
                                              QStringLiteral("REAL_HARDWARE"));
     ASSERT_GT(id, 0);
     const auto entry = enter("Hassan", 1);
@@ -215,7 +215,7 @@ TEST_F(RangeTest, CompetitionDataSourceMustMatchTheTarget) {
     EXPECT_FALSE(range_->station(0)->startQualification(entry));
     EXPECT_TRUE(range_->station(0)->lastError().contains(QStringLiteral("SIMULATION")));
     EXPECT_EQ(est::test::count_rows(range_->database().connection(), "sessions"), 0);
-    EXPECT_EQ(comp().createCompetition("x", "", "ISSF_10M_AIR_PISTOL", "2023.2", "REPLAY"), 0);
+    EXPECT_EQ(comp().createCompetition("x", "", "ISSF_10M_AIR_PISTOL", "2023.3", "REPLAY"), 0);
     EXPECT_EQ(comp().addEntry(9999, 1, 2, ""), 0);
     EXPECT_FALSE(comp().lastError().isEmpty());
 }
@@ -259,7 +259,7 @@ TEST_F(RangeTest, CompetitionsAreListedAndSelectable) {
     enter("Hassan", 1);
     const auto b = comp().createCompetition(QStringLiteral("Rifle cup"), QStringLiteral("Cairo"),
                                             QStringLiteral("ISSF_10M_AIR_RIFLE"),
-                                            QStringLiteral("2023.2"), QStringLiteral("SIMULATION"));
+                                            QStringLiteral("2023.3"), QStringLiteral("SIMULATION"));
     ASSERT_GT(b, 0);
     EXPECT_EQ(comp().currentId(), b);
     EXPECT_TRUE(comp().ranking().isEmpty());
@@ -267,10 +267,143 @@ TEST_F(RangeTest, CompetitionsAreListedAndSelectable) {
     EXPECT_FALSE(comp().currentVerified());
     ASSERT_TRUE(comp().selectCompetition(a));
     EXPECT_EQ(comp().currentName(), QStringLiteral("Club match"));
-    EXPECT_EQ(comp().currentRuleSet(), QStringLiteral("ISSF_10M_AIR_PISTOL 2023.2"));
+    EXPECT_EQ(comp().currentRuleSet(), QStringLiteral("ISSF_10M_AIR_PISTOL 2023.3"));
     EXPECT_EQ(comp().currentDataSource(), QStringLiteral("SIMULATION"));
     ASSERT_EQ(comp().ranking().size(), 1);
     EXPECT_FALSE(comp().ranking()[0].toMap().value("rank").isValid());  // no shots yet
     EXPECT_FALSE(comp().selectCompetition(4242));
     EXPECT_EQ(comp().ruleSets().size(), 2);
+}
+
+namespace {
+
+/// Eight simulated targets and stations: a full qualification and final (SIMULATION).
+class FinalRangeTest : public ::testing::Test {
+protected:
+    static constexpr int kStations = 8;
+
+    void SetUp() override {
+        for (int i = 0; i < kStations; ++i) {
+            est::device::SimulatedTargetOptions sim;
+            sim.device_id = QStringLiteral("SIM-%1").arg(i + 1);
+            sim.model.true_layout = est::test::square_layout();
+            sim.model.timing_sigma_us = 0.0;
+            sim.heartbeat_interval_ms = 100;
+            targets_[static_cast<std::size_t>(i)].emplace(sim);
+            ASSERT_TRUE(targets_[static_cast<std::size_t>(i)]->listen());
+        }
+        RangeController::Options o;
+        o.database_path = QString::fromStdString((dir_.path() / "est.db").string());
+        o.discovery_port = 0;
+        o.link.silence_timeout_ms = 2000;
+        o.link.min_backoff_ms = 50;
+        o.link.max_backoff_ms = 200;
+        o.initial_stations = kStations;
+        range_.emplace(o);
+        for (int i = 0; i < kStations; ++i) {
+            StationController* s = range_->station(i);
+            ASSERT_TRUE(s->connectToTarget(QStringLiteral("127.0.0.1"),
+                                           targets_[static_cast<std::size_t>(i)]->port()));
+        }
+        ASSERT_TRUE(wait_for([&] {
+            for (int i = 0; i < kStations; ++i) {
+                if (!range_->station(i)->targetOnline()) {
+                    return false;
+                }
+            }
+            return true;
+        }));
+    }
+
+    void fire(int station, double x, int shots) {
+        StationController* s = range_->station(station);
+        const int expected = s->shots()->rowCount() + shots;
+        for (int k = 0; k < shots; ++k) {
+            targets_[static_cast<std::size_t>(station)]->fire({x, 0.0});
+        }
+        ASSERT_TRUE(wait_for([&] { return s->shots()->rowCount() == expected; }))
+            << "station " << station;
+    }
+
+    QVariantMap finalist(qint64 athlete) {
+        for (const QVariant& v : range_->competition()->finalStandings()) {
+            if (v.toMap().value("athleteId").toLongLong() == athlete) {
+                return v.toMap();
+            }
+        }
+        return {};
+    }
+
+    est::test::TempDir dir_;
+    std::array<std::optional<est::device::SimulatedTarget>, kStations> targets_;
+    std::optional<RangeController> range_;
+};
+
+}  // namespace
+
+TEST_F(FinalRangeTest, EightTargetsShootQualificationAndAFinalWithAShootOff) {
+    auto& comp = *range_->competition();
+    ASSERT_GT(comp.createCompetition("Cup", "", "ISSF_10M_AIR_PISTOL", "2023.3", "SIMULATION"), 0);
+    EXPECT_FALSE(comp.createFinal());  // nobody has qualified yet
+    std::vector<qint64> athletes;
+    for (int i = 0; i < kStations; ++i) {
+        const auto a = comp.createAthlete("A", QStringLiteral("Shooter%1").arg(i + 1), "");
+        athletes.push_back(a);
+        const auto entry = comp.addEntry(a, 1, i + 1, "");
+        StationController* s = range_->station(i);
+        ASSERT_TRUE(s->startQualification(entry)) << s->lastError().toStdString();
+        ASSERT_TRUE(s->setSighterMode(false));
+        fire(i, 3.0 * i, 1);  // station 0 best
+        ASSERT_TRUE(s->completeSession());
+    }
+    ASSERT_TRUE(comp.createFinal()) << comp.lastError().toStdString();
+    ASSERT_TRUE(comp.hasFinal());
+    EXPECT_FALSE(comp.createFinal());
+    ASSERT_EQ(comp.finalStandings().size(), kStations);
+    EXPECT_EQ(comp.finalStatus(), QStringLiteral("IN_PROGRESS"));
+    EXPECT_EQ(comp.finalStageShot(), 12);
+    EXPECT_TRUE(comp.finalFormatText().contains(QStringLiteral("8 finalists")));
+
+    // Each station starts its own athlete's final session.
+    for (int i = 0; i < kStations; ++i) {
+        const qint64 session = finalist(athletes[static_cast<std::size_t>(i)]).value("sessionId").toLongLong();
+        StationController* s = range_->station(i);
+        ASSERT_TRUE(s->startPreparedSession(session)) << s->lastError().toStdString();
+        EXPECT_EQ(s->sessionKind(), QStringLiteral("FINAL"));
+        EXPECT_EQ(s->plannedShots(), 24);
+        ASSERT_TRUE(s->setSighterMode(false));
+    }
+    EXPECT_FALSE(range_->station(0)->startPreparedSession(
+        finalist(athletes[1]).value("sessionId").toLongLong()));  // already started
+
+    // 12 shots: stations 6 and 7 tie for the lowest total.
+    for (int i = 0; i < kStations; ++i) {
+        fire(i, i < 6 ? 2.0 * i : 14.0, 12);
+    }
+    EXPECT_EQ(comp.finalStatus(), QStringLiteral("TIE_AT_ELIMINATION"));
+    EXPECT_TRUE(finalist(athletes[6]).value("tied").toBool());
+    EXPECT_TRUE(finalist(athletes[7]).value("tied").toBool());
+    EXPECT_FALSE(finalist(athletes[5]).value("tied").toBool());
+    EXPECT_FALSE(comp.recordFinalDecision(athletes[5], "Ref", "shoot-off"));
+    ASSERT_TRUE(comp.recordFinalDecision(athletes[7], "Ref", "shoot-off 9.9 against 10.3"))
+        << comp.lastError().toStdString();
+    EXPECT_EQ(finalist(athletes[7]).value("place").toInt(), 8);
+    EXPECT_EQ(comp.finalStageShot(), 14);
+
+    // Two shots per stage; the lowest of the remaining athletes drops each time.
+    for (int stage = 14, active = 7; stage <= 24; stage += 2, --active) {
+        for (int i = 0; i < active; ++i) {
+            fire(i, i < 6 ? 2.0 * i : 14.0, 2);
+        }
+        EXPECT_EQ(finalist(athletes[static_cast<std::size_t>(active - 1)]).value("place").toInt(),
+                  active)
+            << "after shot " << stage;
+    }
+    EXPECT_EQ(comp.finalStatus(), QStringLiteral("FINISHED"));
+    EXPECT_EQ(finalist(athletes[0]).value("place").toInt(), 1);
+    EXPECT_EQ(finalist(athletes[0]).value("shots").toInt(), 24);
+    EXPECT_EQ(comp.finalStandings()[0].toMap().value("athleteId").toLongLong(), athletes[0]);
+    for (int i = 0; i < kStations; ++i) {
+        EXPECT_TRUE(range_->station(i)->completeSession());
+    }
 }

@@ -99,6 +99,9 @@ public:
     /// Starts the qualification of a competition entry on this target: the session takes
     /// the competition's rule set, shot count and data source, which must match the target.
     Q_INVOKABLE bool startQualification(qint64 entry_id);
+    /// Starts a session prepared elsewhere (a finalist's FINAL session) on this target;
+    /// its data source must match the target.
+    Q_INVOKABLE bool startPreparedSession(qint64 session_id);
 
     // Referee corrections (append-only; the shot record never changes)
     /// action: RESCORE (x_mm, y_mm measured by the referee), INVALID or ACCEPT.
@@ -176,7 +179,6 @@ private:
     ShotListModel shots_;
     std::optional<proto::Hello> hello_;
     std::optional<session::SessionInfo> session_;
-    std::optional<std::int64_t> competition_id_;
     QString athlete_name_;
     const scoring::TargetSpec* target_ = nullptr;
     session::SessionSummary summary_;

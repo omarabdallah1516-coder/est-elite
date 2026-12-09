@@ -243,7 +243,6 @@ bool StationController::startSession(qint64 athlete_id, const QString& kind,
     } catch (const std::exception& e) {
         return fail(QString::fromUtf8(e.what()));
     }
-    competition_id_.reset();
     return beginSession(id);
 }
 
@@ -257,7 +256,6 @@ bool StationController::startQualification(qint64 entry_id) {
         return fail(QStringLiteral("connect to a target first"));
     }
     std::int64_t id = 0;
-    std::int64_t competition = 0;
     try {
         const session::EntryInfo entry = session::get_entry(*db_, entry_id);
         const core::DataSource target_source = pipeline::data_source_for(hello_->kind);
@@ -269,16 +267,37 @@ bool StationController::startQualification(qint64 entry_id) {
         }
         id = session::create_qualification_session(*db_, entry_id, options_.actor.toStdString(),
                                                    station_->deviceId());
-        competition = entry.competition_id;
     } catch (const std::exception& e) {
         return fail(QString::fromUtf8(e.what()));
     }
-    if (!beginSession(id)) {
-        return false;
+    return beginSession(id);
+}
+
+bool StationController::startPreparedSession(qint64 session_id) {
+    clearError();
+    if (session_ && (session_->state == session::SessionState::Running ||
+                     session_->state == session::SessionState::Paused)) {
+        return fail(QStringLiteral("a session is already in progress"));
     }
-    competition_id_ = competition;
-    emit sessionChanged();
-    return true;
+    if (!targetOnline()) {
+        return fail(QStringLiteral("connect to a target first"));
+    }
+    try {
+        const session::SessionInfo info = session::get_session(*db_, session_id);
+        if (info.state != session::SessionState::Preparation) {
+            return fail(QStringLiteral("this session has already started"));
+        }
+        const core::DataSource target_source = pipeline::data_source_for(hello_->kind);
+        if (info.data_source != target_source) {
+            return fail(QStringLiteral("this session records %1 shots but the target "
+                                       "delivers %2 shots")
+                            .arg(QString::fromUtf8(core::to_string(info.data_source).data()),
+                                 QString::fromUtf8(core::to_string(target_source).data())));
+        }
+    } catch (const std::exception& e) {
+        return fail(QString::fromUtf8(e.what()));
+    }
+    return beginSession(session_id);
 }
 
 bool StationController::beginSession(std::int64_t id) {
@@ -376,7 +395,7 @@ QString StationController::athleteName() const {
 }
 
 qint64 StationController::competitionId() const {
-    return session_ && competition_id_ ? *competition_id_ : 0;
+    return session_ && session_->competition_id ? *session_->competition_id : 0;
 }
 
 bool StationController::correctShot(int row, const QString& action, double x_mm, double y_mm,

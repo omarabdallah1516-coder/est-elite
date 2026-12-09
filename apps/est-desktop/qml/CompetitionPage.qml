@@ -82,6 +82,28 @@ Item {
         }
 
         GroupBox {
+            title: "Final"
+            Layout.fillWidth: true
+            visible: page.competition.currentId > 0
+            RowLayout {
+                anchors.fill: parent
+                Button {
+                    objectName: "createFinalButton"
+                    text: "Create final from the qualification"
+                    enabled: !page.competition.hasFinal
+                    onClicked: page.competition.createFinal()
+                }
+                Label {
+                    Layout.fillWidth: true
+                    wrapMode: Text.Wrap
+                    text: page.competition.hasFinal
+                          ? page.competition.finalFormatText + " · format not yet verified"
+                          : "Takes the top finalists once every qualification is completed"
+                }
+            }
+        }
+
+        GroupBox {
             title: "Start list"
             Layout.fillWidth: true
             Layout.fillHeight: true

@@ -26,13 +26,13 @@ protected:
         n.athlete_id = athlete;
         n.data_source = est::core::DataSource::TestFixture;
         n.rule_set_code = "ISSF_10M_AIR_PISTOL";
-        n.rule_set_version = "2023.2";
+        n.rule_set_version = "2023.3";
         session_ = est::session::create_session(*db_, n, "t");
         (void)est::session::apply_event(*db_, session_, est::session::SessionEvent::Start, "t");
     }
 
     const est::scoring::TargetSpec& spec() {
-        return est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.2").target;
+        return est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.3").target;
     }
 
     /// A match shot with the given stored status; scored at (x, y) unless INVALID.

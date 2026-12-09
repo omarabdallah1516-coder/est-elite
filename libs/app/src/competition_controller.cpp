@@ -2,11 +2,13 @@
 
 #include <QVariantMap>
 
+#include <algorithm>
 #include <exception>
 
 #include "est/rules/rule_set.hpp"
 #include "est/session/athletes.hpp"
 #include "est/session/competition.hpp"
+#include "est/session/final.hpp"
 
 namespace est::app {
 namespace {
@@ -155,6 +157,99 @@ void CompetitionController::refresh() {
     }
     ranking_ = out;
     emit rankingChanged();
+    refreshFinal();
+}
+
+void CompetitionController::refreshFinal() {
+    final_id_ = 0;
+    final_status_.clear();
+    final_stage_shot_ = 0;
+    final_format_text_.clear();
+    final_standings_.clear();
+    if (current_ != 0) {
+        try {
+            if (const auto id = session::final_for_competition(*db_, current_)) {
+                const session::FinalStandings st = session::final_standings(*db_, *id);
+                final_id_ = *id;
+                final_status_ = QString::fromUtf8(session::to_string(st.status).data());
+                final_stage_shot_ = st.stage_shot;
+                QStringList series;
+                for (int n : st.format.opening_series) {
+                    series.push_back(QString::number(n));
+                }
+                final_format_text_ =
+                    QStringLiteral("%1 finalists · series of %2 shots (%3 s) · then single "
+                                   "shots (%4 s) · eliminations from shot %5, every %6 shots · "
+                                   "%7 shots")
+                        .arg(st.format.finalists)
+                        .arg(series.join(QStringLiteral(" + ")))
+                        .arg(st.format.series_time_s)
+                        .arg(st.format.single_shot_time_s)
+                        .arg(st.format.first_elimination_after)
+                        .arg(st.format.eliminate_every)
+                        .arg(st.format.shots);
+                for (const session::Finalist& f : st.finalists) {
+                    QVariantMap m;
+                    m[QStringLiteral("athleteId")] = static_cast<qint64>(f.athlete_id);
+                    m[QStringLiteral("name")] = q(f.name);
+                    m[QStringLiteral("sessionId")] = static_cast<qint64>(f.session_id);
+                    m[QStringLiteral("state")] = q(f.session_state);
+                    m[QStringLiteral("startPosition")] = f.start_position;
+                    m[QStringLiteral("qualificationRank")] = f.qualification_rank;
+                    m[QStringLiteral("shots")] = static_cast<int>(f.shots.size());
+                    m[QStringLiteral("total")] =
+                        QStringLiteral("%1.%2").arg(f.total / 10).arg(f.total % 10);
+                    m[QStringLiteral("lastShot")] =
+                        f.shots.empty() ? QString()
+                                        : QStringLiteral("%1.%2")
+                                              .arg(f.shots.back() / 10)
+                                              .arg(f.shots.back() % 10);
+                    m[QStringLiteral("place")] = f.place ? QVariant(*f.place) : QVariant();
+                    m[QStringLiteral("eliminatedAfter")] =
+                        f.eliminated_after ? *f.eliminated_after : 0;
+                    m[QStringLiteral("excess")] = f.excess_shots;
+                    m[QStringLiteral("tied")] =
+                        std::find(st.tied_athletes.begin(), st.tied_athletes.end(),
+                                  f.athlete_id) != st.tied_athletes.end();
+                    final_standings_.push_back(m);
+                }
+            }
+        } catch (const std::exception& e) {
+            fail(QString::fromUtf8(e.what()));
+        }
+    }
+    emit finalChanged();
+}
+
+bool CompetitionController::createFinal() {
+    clearError();
+    if (current_ == 0) {
+        return fail(QStringLiteral("create or choose a competition first"));
+    }
+    try {
+        (void)session::create_final(*db_, current_, actor_.toStdString());
+    } catch (const std::exception& e) {
+        return fail(QString::fromUtf8(e.what()));
+    }
+    refreshFinal();
+    return true;
+}
+
+bool CompetitionController::recordFinalDecision(qint64 athlete_id, const QString& referee,
+                                                const QString& reason) {
+    clearError();
+    if (final_id_ == 0) {
+        return fail(QStringLiteral("this competition has no final"));
+    }
+    try {
+        (void)session::record_final_decision(*db_, final_id_, final_stage_shot_, athlete_id,
+                                             referee.trimmed().toStdString(),
+                                             reason.trimmed().toStdString());
+    } catch (const std::exception& e) {
+        return fail(QString::fromUtf8(e.what()));
+    }
+    refreshFinal();
+    return true;
 }
 
 QVariantMap CompetitionController::currentInfo() const {

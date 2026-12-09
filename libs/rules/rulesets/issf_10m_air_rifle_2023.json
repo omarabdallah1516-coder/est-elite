@@ -1,7 +1,7 @@
 {
   "format": 1,
   "code": "ISSF_10M_AIR_RIFLE",
-  "version": "2023.2",
+  "version": "2023.3",
   "discipline": "AIR_RIFLE_10M",
   "verified": false,
   "sources": [
@@ -22,7 +22,8 @@
     "Confirm the EST equivalent of 'inner ten: 10 dot shot out' (modelled as the pellet fully covering the 0.5 mm dot).",
     "Confirm the projectile diameter rule for air rifle (4.5 mm assumed).",
     "Confirm the decimal qualification tie-break order (last series backwards, then last shots backwards) against ISSF Technical Rules 6.15 of the current edition.",
-    "Confirm 60 shots (6 series of 10) for 10m air rifle qualification in the current ISSF Rifle Rules."
+    "Confirm 60 shots (6 series of 10) for 10m air rifle qualification in the current ISSF Rifle Rules.",
+    "Confirm the final format (8 finalists, 2 series of 5 shots in 250 s, then single shots in 50 s, lowest eliminated after shot 12 and every 2 shots, 24 shots, decimal scoring) and the shoot-off procedure for ties at an elimination against the current ISSF rules."
   ],
   "projectile_diameter_mm": 4.5,
   "boundary_rule": "TOUCH_SCORES_HIGHER",
@@ -52,5 +53,18 @@
       "SERIES_BACKWARDS",
       "SHOTS_BACKWARDS"
     ]
+  },
+  "final": {
+    "finalists": 8,
+    "scoring": "DECIMAL",
+    "opening_series": [
+      5,
+      5
+    ],
+    "series_time_s": 250,
+    "single_shot_time_s": 50,
+    "first_elimination_after": 12,
+    "eliminate_every": 2,
+    "shots": 24
   }
 }

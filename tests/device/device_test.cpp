@@ -80,7 +80,7 @@ protected:
         s.session_id = session_id;
         s.layout = est::test::square_layout();
         s.localization.timing_sigma_us = 0.02;
-        s.target = &est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.2").target;
+        s.target = &est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.3").target;
         return s;
     }
 
@@ -126,7 +126,7 @@ TEST_F(DeviceTest, ShotsAreStoredAndAcknowledged) {
     EXPECT_EQ(shots_in(sim_session_), 3);
     ASSERT_EQ(scores.size(), 3u);
     EXPECT_EQ(scores[0], 109);  // dead centre
-    const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.2").target;
+    const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.3").target;
     EXPECT_EQ(scores[1], est::scoring::score_shot(spec, 12.0, -7.0).decimal_tenths);
 
     est::data::Statement s(db_->connection(),

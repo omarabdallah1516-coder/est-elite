@@ -25,6 +25,13 @@ class CompetitionController : public QObject {
     Q_PROPERTY(QVariantList athletes READ athletes NOTIFY athletesChanged)
     Q_PROPERTY(QVariantList ranking READ ranking NOTIFY rankingChanged)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
+    Q_PROPERTY(bool hasFinal READ hasFinal NOTIFY finalChanged)
+    Q_PROPERTY(QString finalStatus READ finalStatus NOTIFY finalChanged)
+    Q_PROPERTY(int finalStageShot READ finalStageShot NOTIFY finalChanged)
+    Q_PROPERTY(QString finalFormatText READ finalFormatText NOTIFY finalChanged)
+    /// Finalists: name, athleteId, sessionId, state, startPosition, qualificationRank,
+    /// shots, total, lastShot, place (or undefined), eliminatedAfter, excess, tied.
+    Q_PROPERTY(QVariantList finalStandings READ finalStandings NOTIFY finalChanged)
 
 public:
     CompetitionController(std::shared_ptr<data::Database> db, QString actor,
@@ -42,6 +49,11 @@ public:
                                 const QString& bib);
     /// Recomputes the ranking (called when any station stores or corrects a shot).
     Q_INVOKABLE void refresh();
+    /// Creates the final of the current competition from its qualification ranking.
+    Q_INVOKABLE bool createFinal();
+    /// Records which tied athlete is eliminated after the shoot-off at the current tie.
+    Q_INVOKABLE bool recordFinalDecision(qint64 athlete_id, const QString& referee,
+                                         const QString& reason);
     void refreshAthletes() { emit athletesChanged(); }
 
     [[nodiscard]] QVariantList competitions() const;
@@ -54,6 +66,11 @@ public:
     [[nodiscard]] QVariantList athletes() const;
     [[nodiscard]] QVariantList ranking() const { return ranking_; }
     [[nodiscard]] QString lastError() const { return last_error_; }
+    [[nodiscard]] bool hasFinal() const noexcept { return final_id_ != 0; }
+    [[nodiscard]] QString finalStatus() const { return final_status_; }
+    [[nodiscard]] int finalStageShot() const noexcept { return final_stage_shot_; }
+    [[nodiscard]] QString finalFormatText() const { return final_format_text_; }
+    [[nodiscard]] QVariantList finalStandings() const { return final_standings_; }
 
 signals:
     void competitionsChanged();
@@ -61,6 +78,7 @@ signals:
     void athletesChanged();
     void rankingChanged();
     void lastErrorChanged();
+    void finalChanged();
 
 private:
     bool fail(const QString& message);
@@ -70,7 +88,14 @@ private:
     std::shared_ptr<data::Database> db_;
     QString actor_;
     qint64 current_ = 0;
+    void refreshFinal();
+
     QVariantList ranking_;
+    qint64 final_id_ = 0;
+    QString final_status_;
+    int final_stage_shot_ = 0;
+    QString final_format_text_;
+    QVariantList final_standings_;
     QString last_error_;
 };
 

@@ -31,6 +31,7 @@ add_executable(est_tests
     pipeline/ingest_test.cpp
     session/session_test.cpp
     session/corrections_test.cpp
+    session/final_test.cpp
     session/competition_test.cpp)
 target_link_libraries(est_tests PRIVATE
     est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline est::session
@@ -63,7 +64,8 @@ qt_add_resources(est_qml_tests "est_qml_tests_qml"
           ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/StationPanel.qml
           ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/CorrectionDialog.qml
           ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/CompetitionPage.qml
-          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/ResultsPage.qml)
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/ResultsPage.qml
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/FinalResults.qml)
 target_link_libraries(est_qml_tests PRIVATE est::app Qt6::Gui Qt6::Qml Qt6::Quick GTest::gtest)
 est_set_warnings(est_qml_tests)
 gtest_discover_tests(est_qml_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60
