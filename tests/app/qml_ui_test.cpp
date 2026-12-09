@@ -12,7 +12,10 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <functional>
+#include <optional>
+#include <vector>
 
 #include "../data/test_support.hpp"
 #include "../locate/layouts.hpp"

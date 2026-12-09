@@ -2,6 +2,12 @@
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <optional>
+#include <stdexcept>
+#include <string>
+#include <vector>
+
 #include "../data/test_support.hpp"
 #include "est/rules/rule_set.hpp"
 #include "est/scoring/score.hpp"
