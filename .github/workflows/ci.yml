@@ -39,6 +39,12 @@ jobs:
         run: cmake --build build
       - name: Test
         run: ctest --test-dir build --output-on-failure
+      - name: Install and start the installed app
+        if: matrix.name == 'clang-release'
+        run: |
+          cmake --install build --prefix "$RUNNER_TEMP/est-elite"
+          QT_QPA_PLATFORM=offscreen "$RUNNER_TEMP/est-elite/bin/est-desktop" --smoke-test
+          "$RUNNER_TEMP/est-elite/bin/est-calibrate" list --database "$RUNNER_TEMP/smoke.db"
 
   windows:
     name: Windows (MSVC)
@@ -69,3 +75,64 @@ jobs:
         run: cmake --build --preset windows-debug
       - name: Test
         run: ctest --preset windows-debug
+
+  windows-installer:
+    name: Windows installer
+    runs-on: windows-2022
+    env:
+      VCPKG_ROOT: ${{ github.workspace }}/vcpkg
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check out pinned vcpkg
+        uses: actions/checkout@v4
+        with:
+          repository: microsoft/vcpkg
+          ref: c424a39c3297a88fd83c6c797fcc3be932afed2a
+          path: vcpkg
+      - name: Bootstrap vcpkg
+        run: ./vcpkg/bootstrap-vcpkg.bat -disableMetrics
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: "6.8.*"
+          host: windows
+          target: desktop
+          arch: win64_msvc2022_64
+          cache: true
+      - name: Configure
+        run: cmake --preset windows-msvc -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR" -DEST_BUILD_TESTS=OFF
+      - name: Build (Release)
+        run: cmake --build --preset windows-release
+      - name: Package
+        run: cpack --config build/windows-msvc/CPackConfig.cmake -C Release -B "${{ runner.temp }}/package"
+      - name: Install silently and start, without Qt or vcpkg on PATH
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Get-ChildItem "${{ runner.temp }}/package" -Filter 'EST-ELITE-*.exe' | Select-Object -First 1
+          $target = 'C:\EST-ELITE-test'
+          $p = Start-Process $setup.FullName -ArgumentList '/S', "/D=$target" -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "installer exit code $($p.ExitCode)" }
+          # Only Windows itself on PATH: every DLL must come from the installation.
+          $env:PATH = 'C:\Windows\system32;C:\Windows;C:\Windows\System32\WindowsPowerShell\v1.0'
+          foreach ($v in 'QT_PLUGIN_PATH', 'QML2_IMPORT_PATH', 'QML_IMPORT_PATH', 'QT_ROOT_DIR', 'Qt6_DIR') {
+            Remove-Item "Env:$v" -ErrorAction SilentlyContinue
+          }
+          $bin = Join-Path $target 'bin'
+          Get-ChildItem $bin | Select-Object -ExpandProperty Name
+          $app = Start-Process (Join-Path $bin 'est-desktop.exe') -ArgumentList '--smoke-test' -Wait -PassThru
+          if ($app.ExitCode -ne 0) { throw "est-desktop --smoke-test exit code $($app.ExitCode)" }
+          & (Join-Path $bin 'est-calibrate.exe') list --database "${{ runner.temp }}\smoke.db"
+          if ($LASTEXITCODE -ne 0) { throw "est-calibrate exit code $LASTEXITCODE" }
+          & (Join-Path $bin 'est-validate.exe') study --shots 100 | Select-Object -First 3
+          if ($LASTEXITCODE -ne 0) { throw "est-validate exit code $LASTEXITCODE" }
+          $u = Start-Process (Join-Path $target 'Uninstall.exe') -ArgumentList '/S' -Wait -PassThru
+          if ($u.ExitCode -ne 0) { throw "uninstaller exit code $($u.ExitCode)" }
+      - name: Upload installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: EST-ELITE-windows
+          path: |
+            ${{ runner.temp }}/package/EST-ELITE-*.exe
+            ${{ runner.temp }}/package/EST-ELITE-*.zip
+          if-no-files-found: error

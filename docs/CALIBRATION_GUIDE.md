@@ -50,7 +50,7 @@ clean-looking decimal scores.
   (0.021 mm per pixel) with careful centre fitting, or a measuring microscope, can reach
   this; a ruler cannot.
 - The desktop app installed on the range PC, and the `est-calibrate` tool (installed in
-  the same folder).
+  the same `bin` folder).
 
 ## 4. Record the reference session
 
@@ -91,8 +91,8 @@ the file that the target did not record are listed by the tool and ignored.
 
 ## 6. Fit and store the profile
 
-Open a Command Prompt in the EST ELITE installation folder (by default
-`C:\Program Files\EST ELITE`) and run, with your session number and file:
+Open a Command Prompt in the `bin` folder of the installation (by default
+`C:\Program Files\EST ELITE\bin`) and run, with your session number and file:
 
 ```
 est-calibrate fit --session 12 --reference C:\cal\target3-2026-12-10.csv

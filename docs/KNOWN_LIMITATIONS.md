@@ -3,6 +3,28 @@
 Kept current with every phase. Nothing below is hidden in the code: each item is either
 enforced (the software refuses) or reported (status, flag or log message).
 
+## Summary for release 0.1.0
+
+What stands between this release and official use, most important first:
+
+1. **No real target has been tested.** All accuracy, calibration and device results come
+   from the simulator or test fixtures. The target firmware does not exist yet, and the
+   hardware's timing accuracy is unknown. ISSF requires 0.40 mm (pistol) and 0.125 mm
+   (rifle); simulation shows the hardware needs about 0.6 µs (pistol) and 0.2 µs (rifle)
+   timing noise or better per channel (`VALIDATION.md`).
+2. **Rule sets are unverified.** Ring sizes, tie-breaks and the final format come from
+   the 2023 ISSF rules as read during development and are marked `verified: false` until
+   checked against the current edition (`RULES_TO_VERIFY.md`).
+3. **Not ISSF-certified**, and no claim is made.
+4. **Installer tested only on CI** (Windows Server 2022, silent install, start check,
+   uninstall). A clean install on fresh Windows 10 and 11 PCs, Excel opening the exported
+   files, and a full day of range use are still to be done by a person.
+5. **Range network must be isolated**: the target link has no encryption or
+   authentication.
+6. Missing features: Arabic UI, team events, application accounts and roles, remembered
+   station setup, save dialog for reports, cross-session analytics, calibration from
+   inside the app.
+
 ## Not yet verified on real hardware
 
 - No real acoustic target has been connected yet. Every localization, calibration and
@@ -97,3 +119,17 @@ enforced (the software refuses) or reported (status, flag or log message).
 - Long names are shortened with "..." in PDF tables; CSV and Excel keep the full text.
 - Analytics are per session (average, best/worst, mean point of impact, group size,
   standard deviation). Trends across sessions are not implemented yet.
+
+## Installation and delivery (Phase 9)
+
+- The installer and programs are not code-signed; Windows SmartScreen warns on first
+  run. Sign them before giving them to clubs.
+- The installer has been run only by CI on Windows Server 2022 (silent install, start
+  with `--smoke-test` with nothing but Windows on PATH, uninstall). It has not yet been
+  run on a fresh Windows 10 or Windows 11 PC by a person.
+- Only 64-bit Windows 10/11 is packaged. Linux builds and installs from source; there is
+  no Linux package.
+- There is no automatic update. Installing a newer version over an older one keeps the
+  data; the database is upgraded with a verified backup first.
+- Calibration is done with the `est-calibrate` command-line tool; there is no
+  calibration screen in the app yet.
