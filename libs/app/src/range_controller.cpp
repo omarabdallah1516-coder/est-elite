@@ -63,7 +63,9 @@ int RangeController::addStation() {
     connect(s, &StationController::athletesChanged, this, &RangeController::propagateAthletes);
     // One target, one station: two stations on the same device id would treat each
     // other's shots as duplicates (acknowledged, not stored) or conflicts.
-    connect(s, &StationController::connectionChanged, this, [this, s] {
+    // Checked when a station's target identifies itself; a station that is reconnecting
+    // keeps its claim, so the station that just connected is the one refused.
+    connect(s, &StationController::targetIdentified, this, [this, s] {
         const QString id = s->deviceName();
         if (id.isEmpty()) {
             return;
@@ -74,6 +76,9 @@ int RangeController::addStation() {
                 // Queued events run before any later user action, so no session can start.
                 const QString reason = QStringLiteral("target %1 is already used by %2")
                                            .arg(id, other->stationName());
+                // Give the claim up at once, so the other station's own reconnect is not
+                // measured against this one before the queued refusal runs.
+                s->releaseTargetClaim();
                 QMetaObject::invokeMethod(
                     s, [s, reason] { s->refuseTarget(reason); }, Qt::QueuedConnection);
                 return;
