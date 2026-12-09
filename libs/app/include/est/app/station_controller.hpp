@@ -128,6 +128,10 @@ public:
     /// Drops the target connection and shows why (used by the range, e.g. when another
     /// station already uses the same target).
     void refuseTarget(const QString& reason);
+    /// Forgets which target is connected, so no other station is measured against it,
+    /// without touching the link (safe inside the link's own signals). Used right before
+    /// a queued refuseTarget.
+    void releaseTargetClaim();
 
     [[nodiscard]] QString stationName() const { return options_.name; }
     [[nodiscard]] QString connectionState() const;
@@ -175,6 +179,8 @@ public:
 
 signals:
     void connectionChanged();
+    /// The connected target sent its Hello (deviceName is now its id).
+    void targetIdentified();
     void discoveredChanged();
     void athletesChanged();
     void sessionChanged();

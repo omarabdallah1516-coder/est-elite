@@ -87,6 +87,7 @@ void StationController::rebuildStation(const device::LinkOptions& link) {
             [this](std::int64_t, const proto::Hello& hello) {
                 hello_ = hello;
                 emit connectionChanged();
+                emit targetIdentified();
             });
     connect(station_.get(), &device::StationService::shotStored, this,
             &StationController::onShotStored);
@@ -126,6 +127,13 @@ void StationController::disconnectTarget() {
     }
     hello_.reset();
     emit connectionChanged();
+}
+
+void StationController::releaseTargetClaim() {
+    if (hello_) {
+        hello_.reset();
+        emit connectionChanged();
+    }
 }
 
 void StationController::refuseTarget(const QString& reason) {
