@@ -108,6 +108,13 @@ Item {
                     text: "Sensor layout not calibrated — positions use the nominal sensor square"
                 }
             }
+            Label {
+                objectName: "calibrationLabel"
+                Layout.fillWidth: true
+                visible: controller.sessionState !== "NONE" && controller.layoutCalibrated
+                text: controller.calibrationText
+                color: "#2a6f2a"
+            }
             Rectangle {
                 Layout.fillWidth: true
                 visible: controller.lastError !== ""
@@ -260,7 +267,7 @@ Item {
 
                 // Running session
                 GroupBox {
-                    title: controller.sessionKind + " · " + controller.sessionState
+                    title: "Session " + controller.sessionId + " · " + controller.sessionKind + " · " + controller.sessionState
                        + (controller.athleteName ? " · " + controller.athleteName : "")
                     Layout.fillWidth: true
                     visible: controller.sessionState !== "NONE"

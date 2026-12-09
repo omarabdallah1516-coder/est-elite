@@ -257,6 +257,7 @@ TEST_F(ReportTest, SessionReportNumbersMatchTheDatabase) {
               est::reports::cell_text(Number{static_cast<double>(expected_tenths) / 10.0, 1}));
     EXPECT_EQ(find_value(tables[0], "Scored match shots"), "11");
     EXPECT_EQ(find_value(tables[0], "Data source"), "TEST_FIXTURE");
+    EXPECT_EQ(find_value(tables[0], "Calibration"), "none - nominal sensor layout");
     EXPECT_NE(find_value(tables[0], "Rule set verified").find("no"), std::string::npos);
     EXPECT_EQ(tables[2].rows.size(), 13u);  // sighter + 12 match shots
     // The corrected shot shows the referee's value and its correction count.

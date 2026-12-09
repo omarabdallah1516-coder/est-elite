@@ -10,5 +10,5 @@ add_library(est::reports ALIAS est_reports)
 target_include_directories(est_reports PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(est_reports
     PUBLIC est::session est::scoring Qt6::Gui
-    PRIVATE est::rules est::proto)
+    PRIVATE est::rules est::proto est::calibration)
 est_set_warnings(est_reports)

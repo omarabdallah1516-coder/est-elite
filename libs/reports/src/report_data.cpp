@@ -1,7 +1,9 @@
 #include "est/reports/report_data.hpp"
 
 #include <algorithm>
+#include <cstdio>
 
+#include "est/calibration/profile.hpp"
 #include "est/core/time.hpp"
 #include "est/rules/rule_set.hpp"
 #include "est/session/athletes.hpp"
@@ -55,6 +57,17 @@ SessionReport session_report(data::Database& db, std::int64_t session_id) {
     r.started_at = info.started_at;
     r.ended_at = info.ended_at;
     r.planned_shots = info.planned_shots;
+    const auto profile_id = calibration::session_profile_id(db, session_id);
+    const auto profile = profile_id ? calibration::find_profile(db, *profile_id) : std::nullopt;
+    if (profile) {
+        char buf[48];
+        std::snprintf(buf, sizeof buf, "%.2f", profile->holdout_error_p95_mm);
+        r.calibration = "profile " + std::to_string(profile->id) + " of " + profile->device_name +
+                        " (" + profile->created_at.substr(0, 10) + ", leave-one-out p95 " + buf +
+                        " mm)";
+    } else {
+        r.calibration = "none - nominal sensor layout";
+    }
     r.header = make_header("Session report", info.data_source, info.rule_set_code,
                            info.rule_set_version);
     r.shots = session::effective_shots(db, session_id);
@@ -128,6 +141,7 @@ std::vector<Table> session_tables(const SessionReport& r) {
         {"State", r.state},
         {"Started (UTC)", r.started_at ? Cell(*r.started_at) : Cell()},
         {"Ended (UTC)", r.ended_at ? Cell(*r.ended_at) : Cell()},
+        {"Calibration", r.calibration},
         {"Planned match shots", r.planned_shots ? Cell(integer(*r.planned_shots)) : Cell()},
         {"Scored match shots", integer(s.scored_shots)},
         {"Total (decimal)", tenths(s.decimal_tenths)},

@@ -11,6 +11,9 @@ namespace est::locate {
 struct ReferenceEvent {
     Point2 true_position;
     ArrivalSet arrivals;
+    /// Speed of sound for this event (from its own temperature); 0 uses the speed passed
+    /// to calibrate().
+    double speed_mm_per_us = 0.0;
 };
 
 struct CalibrationOptions {
@@ -35,7 +38,8 @@ struct CalibrationResult {
 /// delays are constrained to zero mean because a common delay is indistinguishable
 /// from the emission time. Events with fewer than 3 triggered channels are skipped.
 /// Throws std::invalid_argument when there are too few usable events to determine
-/// the unknowns (needs more equations than unknowns).
+/// the unknowns (needs more equations than unknowns) or an event's speed is negative or
+/// not finite.
 [[nodiscard]] CalibrationResult calibrate(const SensorLayout& initial,
                                           const std::vector<ReferenceEvent>& events,
                                           double speed_mm_per_us,

@@ -31,6 +31,7 @@ Roadmap" (shared in the project). This file is the short version that lives with
 | `libs/app` (`est::app`) | Implemented (v1) | `RangeController` (several stations on one database and one discovery listener, one target per station), `StationController` (connection, session, qualification start, referee corrections), `CompetitionController` (competitions, start list, live ranking), `ShotListModel`; Qt Core only, tested headless against the simulator |
 | `apps/est-desktop` | Implemented (v1) | Qt Quick UI: station tabs (target view, shot list, totals, session controls, referee decision dialog), competition page (start list), live results page; permanent SIMULATION / unverified-rules / uncalibrated banners |
 | `libs/validation` (`est::validation`) | Implemented (v1) | Accuracy metrics against reference positions (error percentiles, uncertainty coverage, score agreement, wrong-and-unflagged rate), Monte Carlo studies; `apps/est-validate` CLI |
+| `libs/calibration` (`est::calibration`) | Implemented (v1) | Calibration profiles: fit from a recorded session plus reference positions (each shot's own temperature), leave-one-out check, model uncertainty from its 95 % upper bound, append-only storage, binding to sessions; `apps/est-calibrate` CLI |
 | `apps/est-simulator` | Implemented (v1) | Command-line simulated target speaking the real protocol (SIMULATION data only) |
 | `libs/reports` (`est::reports`) | Implemented (v1) | One table model built from the database (session, qualification, final) rendered as CSV (RFC 4180, UTF-8 BOM, formula-safe), Excel .xlsx (own stored-ZIP writer) and A4 PDF (QPdfWriter, target plot); every report states the data source and rule-set status |
 | `firmware/` | Phase 1b / 4 | ESP-IDF target firmware |
@@ -79,6 +80,12 @@ positions. In simulation (sensors misplaced by up to 1.5 mm, delays up to 1.8 µ
 0.05 µs noise, 49 reference shots) the worst localization error fell from 1.42 mm to
 0.033 mm. Delays and positions partly trade off when reference shots only cover the
 centre, so each fitted value is reported with its own uncertainty.
+
+In the product, `est-calibrate` reads the raw arrival times a session stored and the
+reference positions measured from the paper cards, fits a profile, checks it by locating
+each reference shot with a fit made without that shot, and refuses to store it when the
+residual or sensor shifts point to wrong shot numbers or wiring. Profiles are append-only;
+each session records the profile its shots were located with (migration 0006).
 
 These are **simulation results**. They show the mathematics is right; they say nothing
 about real sensors, which is what Phase 1b measures.

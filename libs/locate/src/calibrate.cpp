@@ -12,7 +12,8 @@ namespace {
 struct Sample {
     std::size_t event;
     std::size_t channel;
-    double tau;  // arrival relative to the event's earliest arrival (µs)
+    double tau;    // arrival relative to the event's earliest arrival (µs)
+    double speed;  // mm/µs for this event
 };
 
 }  // namespace
@@ -32,6 +33,10 @@ CalibrationResult calibrate(const SensorLayout& initial, const std::vector<Refer
         if (event.arrivals.arrival_us.size() != n_sensors) {
             throw std::invalid_argument("reference event has the wrong number of channels");
         }
+        if (!std::isfinite(event.speed_mm_per_us) || event.speed_mm_per_us < 0.0) {
+            throw std::invalid_argument("reference event has an invalid speed of sound");
+        }
+        const double event_speed = event.speed_mm_per_us > 0.0 ? event.speed_mm_per_us : c;
         double earliest = std::numeric_limits<double>::infinity();
         int triggered = 0;
         for (const auto& t : event.arrivals.arrival_us) {
@@ -48,7 +53,7 @@ CalibrationResult calibrate(const SensorLayout& initial, const std::vector<Refer
         for (std::size_t ch = 0; ch < n_sensors; ++ch) {
             const auto& t = event.arrivals.arrival_us[ch];
             if (t && std::isfinite(*t)) {
-                samples.push_back({index, ch, *t - earliest});
+                samples.push_back({index, ch, *t - earliest, event_speed});
             }
         }
     }
@@ -96,11 +101,12 @@ CalibrationResult calibrate(const SensorLayout& initial, const std::vector<Refer
             const double dy = e.y_mm - q(ix + 1);
             const double d = std::max(std::hypot(dx, dy), 1e-9);
             const auto row = static_cast<Eigen::Index>(r);
-            res(row) = smp.tau - q(it) - d / c - q(id);
+            const double v = smp.speed;
+            res(row) = smp.tau - q(it) - d / v - q(id);
             if (with_jacobian) {
-                // d(res)/d(sensor x) = +dx / (d c)  since d depends on (e - s).
-                jac(row, ix) = dx / (d * c);
-                jac(row, ix + 1) = dy / (d * c);
+                // d(res)/d(sensor x) = +dx / (d v)  since d depends on (e - s).
+                jac(row, ix) = dx / (d * v);
+                jac(row, ix + 1) = dy / (d * v);
                 jac(row, id) = -1.0;
                 jac(row, it) = -1.0;
             }

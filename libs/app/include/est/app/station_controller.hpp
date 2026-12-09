@@ -8,6 +8,7 @@
 #include <optional>
 
 #include "est/app/shot_list_model.hpp"
+#include "est/calibration/profile.hpp"
 #include "est/data/database.hpp"
 #include "est/device/discovery.hpp"
 #include "est/device/station_service.hpp"
@@ -45,7 +46,8 @@ class StationController : public QObject {
     Q_PROPERTY(double innerTenDiameter READ innerTenDiameter NOTIFY sessionChanged)
     Q_PROPERTY(double blackDiameter READ blackDiameter NOTIFY sessionChanged)
     Q_PROPERTY(double projectileDiameter READ projectileDiameter NOTIFY sessionChanged)
-    Q_PROPERTY(bool layoutCalibrated READ layoutCalibrated CONSTANT)
+    Q_PROPERTY(bool layoutCalibrated READ layoutCalibrated NOTIFY sessionChanged)
+    Q_PROPERTY(QString calibrationText READ calibrationText NOTIFY sessionChanged)
     Q_PROPERTY(QString totalText READ totalText NOTIFY summaryChanged)
     Q_PROPERTY(int integerTotal READ integerTotal NOTIFY summaryChanged)
     Q_PROPERTY(int scoredShots READ scoredShots NOTIFY summaryChanged)
@@ -65,10 +67,11 @@ public:
         QString database_path;
         QString backup_directory;  ///< empty: no pre-migration backups
         QString actor = QStringLiteral("operator");
-        /// Nominal sensor square (half side, mm) until calibration profiles exist.
+        /// Nominal sensor square (half side, mm), used for a target with no calibration
+        /// profile.
         double nominal_sensor_half_mm = 100.0;
         /// Position uncertainty (1 sigma, mm) added for a real target while its layout is
-        /// the nominal square (no calibration profile yet): keeps near-line flags honest.
+        /// the nominal square (no calibration profile): keeps near-line flags honest.
         double uncalibrated_model_sigma_mm = 1.0;
         device::LinkOptions link;
         quint16 discovery_port = device::kDefaultDiscoveryPort;  ///< 0: no discovery
@@ -147,7 +150,13 @@ public:
     [[nodiscard]] double innerTenDiameter() const;
     [[nodiscard]] double blackDiameter() const;
     [[nodiscard]] double projectileDiameter() const;
-    [[nodiscard]] bool layoutCalibrated() const noexcept { return false; }
+    /// Whether the running session locates shots with a stored calibration profile.
+    [[nodiscard]] bool layoutCalibrated() const noexcept { return profile_.has_value(); }
+    [[nodiscard]] QString calibrationText() const;
+    /// The profile the current session uses (0: nominal layout).
+    [[nodiscard]] qint64 calibrationProfileId() const noexcept {
+        return profile_ ? profile_->id : 0;
+    }
     [[nodiscard]] QString totalText() const;
     [[nodiscard]] int integerTotal() const noexcept { return summary_.integer_total; }
     [[nodiscard]] int scoredShots() const noexcept { return summary_.scored_shots; }
@@ -193,6 +202,7 @@ private:
     ShotListModel shots_;
     std::optional<proto::Hello> hello_;
     std::optional<session::SessionInfo> session_;
+    std::optional<calibration::Profile> profile_;
     QString athlete_name_;
     const scoring::TargetSpec* target_ = nullptr;
     session::SessionSummary summary_;

@@ -8,6 +8,13 @@
 //       ("shot,x_mm,y_mm"). Only a REAL_HARDWARE session validates hardware.
 
 #include <cstdint>
+
+#ifdef _WIN32
+#ifndef NOMINMAX
+#define NOMINMAX
+#endif
+#include <windows.h>
+#endif
 #include <exception>
 #include <fstream>
 #include <iostream>
@@ -136,6 +143,9 @@ int usage() {
 }  // namespace
 
 int main(int argc, char** argv) {
+#ifdef _WIN32
+    SetConsoleOutputCP(CP_UTF8);  // the reports print µ and σ
+#endif
     try {
         const std::vector<std::string> args(argv + 1, argv + argc);
         if (args.empty()) {
