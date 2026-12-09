@@ -1,11 +1,15 @@
 #include "est/app/competition_controller.hpp"
 
+#include <QUrl>
 #include <QVariantMap>
 
 #include <algorithm>
 #include <exception>
 
+#include "est/reports/pdf.hpp"
+#include "est/reports/report_data.hpp"
 #include "est/rules/rule_set.hpp"
+#include "report_export.hpp"
 #include "est/session/athletes.hpp"
 #include "est/session/competition.hpp"
 #include "est/session/final.hpp"
@@ -18,8 +22,11 @@ QString q(const std::string& s) { return QString::fromStdString(s); }
 }  // namespace
 
 CompetitionController::CompetitionController(std::shared_ptr<data::Database> db, QString actor,
-                                             QObject* parent)
-    : QObject(parent), db_(std::move(db)), actor_(std::move(actor)) {
+                                             QString reports_directory, QObject* parent)
+    : QObject(parent),
+      db_(std::move(db)),
+      actor_(std::move(actor)),
+      reports_directory_(std::move(reports_directory)) {
     const auto list = session::list_competitions(*db_);
     if (!list.empty()) {
         current_ = list.front().id;
@@ -250,6 +257,58 @@ bool CompetitionController::recordFinalDecision(qint64 athlete_id, const QString
     }
     refreshFinal();
     return true;
+}
+
+QString CompetitionController::exportResults(const QString& stage, const QString& format) {
+    clearError();
+    if (current_ == 0) {
+        fail(QStringLiteral("create or choose a competition first"));
+        return {};
+    }
+    QString error;
+    QString path;
+    try {
+        reports::ReportHeader header;
+        std::vector<reports::Table> tables;
+        std::string name;
+        if (stage == QStringLiteral("QUALIFICATION")) {
+            const auto r = reports::qualification_report(*db_, current_);
+            header = r.header;
+            name = r.competition;
+            tables = {reports::header_table(r.header, {{"Competition", r.competition}}),
+                      reports::qualification_table(r)};
+        } else if (stage == QStringLiteral("FINAL")) {
+            const auto r = reports::final_report(*db_, current_);
+            header = r.header;
+            name = r.competition;
+            tables = {reports::header_table(r.header, {{"Competition", r.competition}}),
+                      reports::final_table(r)};
+        } else {
+            fail(QStringLiteral("unknown stage %1").arg(stage));
+            return {};
+        }
+        header.title += " - " + name;
+        path = detail::export_report(
+            reports_directory_, q(name) + QLatin1Char('-') + stage.toLower(), format, tables,
+            [&](const QString& p, QString* e) {
+                return reports::write_tables_pdf(
+                    header, std::vector<reports::Table>(tables.begin() + 1, tables.end()), p, e);
+            },
+            &error);
+    } catch (const std::exception& e) {
+        error = QString::fromUtf8(e.what());
+    }
+    if (path.isEmpty()) {
+        fail(error);
+        return {};
+    }
+    last_export_ = path;
+    emit lastExportChanged();
+    return path;
+}
+
+QString CompetitionController::reportsFolderUrl() const {
+    return QUrl::fromLocalFile(reports_directory_).toString();
 }
 
 QVariantMap CompetitionController::currentInfo() const {

@@ -4,6 +4,8 @@ add_library(est_app
     src/station_controller.cpp
     src/competition_controller.cpp
     src/range_controller.cpp
+    src/report_export.cpp
+    src/report_export.hpp
     include/est/app/competition_controller.hpp
     include/est/app/range_controller.hpp
     include/est/app/shot_list_model.hpp
@@ -13,5 +15,5 @@ set_target_properties(est_app PROPERTIES AUTOMOC ON)
 target_include_directories(est_app PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 target_link_libraries(est_app
     PUBLIC est::device est::session est::pipeline Qt6::Core
-    PRIVATE est::rules)
+    PRIVATE est::rules est::reports)
 est_set_warnings(est_app)

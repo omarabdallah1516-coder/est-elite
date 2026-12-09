@@ -48,7 +48,7 @@ add_executable(est_device_tests
     app/station_controller_test.cpp
     app/range_controller_test.cpp
     data/test_support.cpp)
-target_link_libraries(est_device_tests PRIVATE est::device est::app est::rules GTest::gtest)
+target_link_libraries(est_device_tests PRIVATE est::device est::app est::rules Qt6::Gui GTest::gtest)
 est_set_warnings(est_device_tests)
 gtest_discover_tests(est_device_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60)
 
@@ -70,3 +70,12 @@ target_link_libraries(est_qml_tests PRIVATE est::app Qt6::Gui Qt6::Qml Qt6::Quic
 est_set_warnings(est_qml_tests)
 gtest_discover_tests(est_qml_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60
     ENVIRONMENT "LSAN_OPTIONS=suppressions=${CMAKE_CURRENT_SOURCE_DIR}/app/lsan_qtquick.supp")
+
+# Reports (CSV, Excel, PDF); needs a QGuiApplication for PDF fonts.
+add_executable(est_report_tests
+    reports/reports_test.cpp
+    data/test_support.cpp)
+target_link_libraries(est_report_tests PRIVATE est::reports est::session est::rules est::proto
+    Qt6::Gui GTest::gtest)
+est_set_warnings(est_report_tests)
+gtest_discover_tests(est_report_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60)

@@ -57,6 +57,8 @@ class StationController : public QObject {
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
     Q_PROPERTY(QString lastProblem READ lastProblem NOTIFY lastProblemChanged)
     Q_PROPERTY(est::app::ShotListModel* shots READ shots CONSTANT)
+    Q_PROPERTY(QString lastExport READ lastExport NOTIFY lastExportChanged)
+    Q_PROPERTY(QString reportsFolderUrl READ reportsFolderUrl CONSTANT)
 
 public:
     struct Options {
@@ -72,6 +74,8 @@ public:
         /// (only one socket can bind the discovery port). When set, database_path,
         /// backup_directory and discovery_port are not used.
         std::shared_ptr<data::Database> database;
+        /// Where exported reports go; empty disables exports.
+        QString reports_directory;
         device::DiscoveryListener* discovery = nullptr;
     };
 
@@ -109,6 +113,10 @@ public:
                                  const QString& referee, const QString& reason);
     /// Corrections of the shot in `row`, oldest first.
     Q_INVOKABLE QVariantList correctionHistory(int row) const;
+    /// Writes the current session's report: format PDF, XLSX or CSV. Returns the file
+    /// path (also in lastExport), or an empty string with lastError set.
+    Q_INVOKABLE QString exportSessionReport(const QString& format);
+
     /// Re-reads the athlete list (another station or the competition screen added one).
     void refreshAthletes() { emit athletesChanged(); }
     /// Drops the target connection and shows why (used by the range, e.g. when another
@@ -148,6 +156,8 @@ public:
     [[nodiscard]] QString lastError() const { return last_error_; }
     [[nodiscard]] QString lastProblem() const { return last_problem_; }
     [[nodiscard]] ShotListModel* shots() noexcept { return &shots_; }
+    [[nodiscard]] QString lastExport() const { return last_export_; }
+    [[nodiscard]] QString reportsFolderUrl() const;
 
     [[nodiscard]] data::Database& database() noexcept { return *db_; }
 
@@ -159,6 +169,7 @@ signals:
     void summaryChanged();
     void lastErrorChanged();
     void lastProblemChanged();
+    void lastExportChanged();
     /// A shot was stored and is in `shots` (for sounds / flashes in the UI).
     void shotArrived(int row);
 
@@ -185,6 +196,7 @@ private:
     bool sighter_mode_ = false;
     QString last_error_;
     QString last_problem_;
+    QString last_export_;
 };
 
 }  // namespace est::app

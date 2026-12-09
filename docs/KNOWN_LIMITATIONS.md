@@ -72,3 +72,17 @@ enforced (the software refuses) or reported (status, flag or log message).
   recorded by the referee as a decision.
 - A final needs exactly the rule set's number of ranked finalists; smaller fields are
   refused rather than run with a guessed format.
+
+## Reports (Phase 7)
+
+- Reports are written to "Documents/EST ELITE Reports" with a UTC time stamp in the file
+  name; there is no file-save dialog yet.
+- Every report states its data source and whether the rule set is verified; a SIMULATION
+  or unverified report carries a coloured banner in the PDF. Reports are not ISSF result
+  lists and do not follow an official layout.
+- Excel files are written without compression (larger files, same content). They were
+  checked with openpyxl and an independent ZIP reader in the tests, not yet opened in
+  Microsoft Excel.
+- Long names are shortened with "..." in PDF tables; CSV and Excel keep the full text.
+- Analytics are per session (average, best/worst, mean point of impact, group size,
+  standard deviation). Trends across sessions are not implemented yet.

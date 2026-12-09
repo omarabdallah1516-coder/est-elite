@@ -1,12 +1,16 @@
 #include "est/app/station_controller.hpp"
 
+#include <QUrl>
 #include <QVariantMap>
 
 #include <algorithm>
 #include <exception>
 #include <functional>
 
+#include "est/reports/pdf.hpp"
+#include "est/reports/report_data.hpp"
 #include "est/rules/rule_set.hpp"
+#include "report_export.hpp"
 #include "est/session/athletes.hpp"
 #include "est/session/competition.hpp"
 #include "est/session/corrections.hpp"
@@ -453,6 +457,41 @@ QVariantList StationController::correctionHistory(int row) const {
         out.push_back(m);
     }
     return out;
+}
+
+QString StationController::exportSessionReport(const QString& format) {
+    clearError();
+    if (!session_ || !target_) {
+        fail(QStringLiteral("no session to report"));
+        return {};
+    }
+    QString error;
+    QString path;
+    try {
+        const reports::SessionReport report = reports::session_report(*db_, session_->id);
+        const scoring::TargetSpec* target = target_;
+        path = detail::export_report(
+            options_.reports_directory,
+            QStringLiteral("session-%1-%2").arg(session_->id).arg(athlete_name_), format,
+            reports::session_tables(report),
+            [&](const QString& p, QString* e) {
+                return reports::write_session_pdf(report, *target, p, e);
+            },
+            &error);
+    } catch (const std::exception& e) {
+        error = QString::fromUtf8(e.what());
+    }
+    if (path.isEmpty()) {
+        fail(error);
+        return {};
+    }
+    last_export_ = path;
+    emit lastExportChanged();
+    return path;
+}
+
+QString StationController::reportsFolderUrl() const {
+    return QUrl::fromLocalFile(options_.reports_directory).toString();
 }
 
 QString StationController::dataSource() const {

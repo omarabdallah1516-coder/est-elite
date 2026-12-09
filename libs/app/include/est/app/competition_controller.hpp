@@ -32,10 +32,16 @@ class CompetitionController : public QObject {
     /// Finalists: name, athleteId, sessionId, state, startPosition, qualificationRank,
     /// shots, total, lastShot, place (or undefined), eliminatedAfter, excess, tied.
     Q_PROPERTY(QVariantList finalStandings READ finalStandings NOTIFY finalChanged)
+    Q_PROPERTY(QString lastExport READ lastExport NOTIFY lastExportChanged)
+    Q_PROPERTY(QString reportsFolderUrl READ reportsFolderUrl CONSTANT)
 
 public:
     CompetitionController(std::shared_ptr<data::Database> db, QString actor,
-                          QObject* parent = nullptr);
+                          QString reports_directory = {}, QObject* parent = nullptr);
+
+    /// Writes the qualification (stage QUALIFICATION) or final (FINAL) results of the
+    /// current competition: format PDF, XLSX or CSV. Returns the path or empty.
+    Q_INVOKABLE QString exportResults(const QString& stage, const QString& format);
 
     /// data_source: REAL_HARDWARE or SIMULATION. Selects the new competition.
     Q_INVOKABLE qint64 createCompetition(const QString& name, const QString& venue,
@@ -71,6 +77,8 @@ public:
     [[nodiscard]] int finalStageShot() const noexcept { return final_stage_shot_; }
     [[nodiscard]] QString finalFormatText() const { return final_format_text_; }
     [[nodiscard]] QVariantList finalStandings() const { return final_standings_; }
+    [[nodiscard]] QString lastExport() const { return last_export_; }
+    [[nodiscard]] QString reportsFolderUrl() const;
 
 signals:
     void competitionsChanged();
@@ -79,6 +87,7 @@ signals:
     void rankingChanged();
     void lastErrorChanged();
     void finalChanged();
+    void lastExportChanged();
 
 private:
     bool fail(const QString& message);
@@ -87,6 +96,8 @@ private:
 
     std::shared_ptr<data::Database> db_;
     QString actor_;
+    QString reports_directory_;
+    QString last_export_;
     qint64 current_ = 0;
     void refreshFinal();
 

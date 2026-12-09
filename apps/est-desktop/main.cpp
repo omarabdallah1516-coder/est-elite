@@ -30,6 +30,10 @@ int main(int argc, char* argv[]) {
     est::app::RangeController::Options options;
     options.database_path = data_dir + QStringLiteral("/est-elite.db");
     options.backup_directory = data_dir + QStringLiteral("/backups");
+    const QString documents =
+        QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation);
+    options.reports_directory =
+        (documents.isEmpty() ? data_dir : documents) + QStringLiteral("/EST ELITE Reports");
     const QString user = qEnvironmentVariable("USERNAME", qEnvironmentVariable("USER"));
     if (!user.isEmpty()) {
         options.actor = user;
