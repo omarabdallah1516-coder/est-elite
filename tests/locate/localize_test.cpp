@@ -194,3 +194,27 @@ TEST(Localize, MonteCarloUncertaintyCoverage) {
     RecordProperty("ellipse_coverage", std::to_string(ellipse_rate));
     RecordProperty("radius_coverage", std::to_string(radius_rate));
 }
+
+TEST(Localize, ModelSigmaWidensTheUncertaintyAndIsValidated) {
+    const auto layout = est::test::square_layout();
+    est::sim::AcousticTargetModel model(noiseless(layout));
+    const double c = est::locate::speed_of_sound_mm_per_us(20.0);
+    const auto arrivals = model.simulate({5.0, -3.0}, 1000.0);
+    est::locate::LocalizationOptions o;
+    o.timing_sigma_us = 0.1;
+    const auto base = localize(layout, arrivals, c, o);
+    o.model_sigma_mm = 1.0;
+    const auto wide = localize(layout, arrivals, c, o);
+    ASSERT_EQ(wide.status, LocalizationStatus::Ok);
+    // Same position; covariance grows by exactly 1 mm² per axis.
+    EXPECT_DOUBLE_EQ(wide.position.x_mm, base.position.x_mm);
+    EXPECT_NEAR(wide.cov_xx - base.cov_xx, 1.0, 1e-12);
+    EXPECT_NEAR(wide.cov_yy - base.cov_yy, 1.0, 1e-12);
+    EXPECT_NEAR(wide.cov_xy, base.cov_xy, 1e-12);
+    EXPECT_GE(wide.uncertainty_95_mm, std::sqrt(5.991));  // chi-square(2), 95 %
+    EXPECT_GT(wide.uncertainty_95_mm, base.uncertainty_95_mm);
+    o.model_sigma_mm = -0.1;
+    EXPECT_THROW((void)localize(layout, arrivals, c, o), std::invalid_argument);
+    o.model_sigma_mm = std::nan("");
+    EXPECT_THROW((void)localize(layout, arrivals, c, o), std::invalid_argument);
+}

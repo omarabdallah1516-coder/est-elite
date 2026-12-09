@@ -187,7 +187,8 @@ LocalizationResult localize(const SensorLayout& layout, const ArrivalSet& arriva
         throw std::invalid_argument("arrival set must have one entry per sensor");
     }
     if (!(speed_mm_per_us > 0.0) || !std::isfinite(speed_mm_per_us) ||
-        !(options.timing_sigma_us > 0.0) || options.max_iterations < 1) {
+        !(options.timing_sigma_us > 0.0) || options.max_iterations < 1 ||
+        !(options.model_sigma_mm >= 0.0) || !std::isfinite(options.model_sigma_mm)) {
         throw std::invalid_argument("invalid speed of sound or localization options");
     }
     const double c = speed_mm_per_us;
@@ -255,10 +256,13 @@ LocalizationResult localize(const SensorLayout& layout, const ArrivalSet& arriva
     }
     const Eigen::Matrix3d cov =
         options.timing_sigma_us * options.timing_sigma_us * lu.inverse();
-    result.cov_xx = cov(0, 0);
-    result.cov_xy = cov(0, 1);
-    result.cov_yy = cov(1, 1);
-    const Eigen::Matrix2d cov2 = cov.topLeftCorner<2, 2>();
+    const double model_var = options.model_sigma_mm * options.model_sigma_mm;
+    Eigen::Matrix2d cov2 = cov.topLeftCorner<2, 2>();
+    cov2(0, 0) += model_var;
+    cov2(1, 1) += model_var;
+    result.cov_xx = cov2(0, 0);
+    result.cov_xy = cov2(0, 1);
+    result.cov_yy = cov2(1, 1);
     const double lambda_max = Eigen::SelfAdjointEigenSolver<Eigen::Matrix2d>(cov2).eigenvalues()(1);
     result.uncertainty_95_mm = std::sqrt(kChiSquare2Dof95 * std::max(0.0, lambda_max));
 

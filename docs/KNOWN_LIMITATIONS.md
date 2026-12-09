@@ -12,6 +12,9 @@ enforced (the software refuses) or reported (status, flag or log message).
   wider than one pistol decimal step (0.8 mm in radius) and far wider than ISSF's EST
   accuracy requirement (0.40 mm pistol, 0.125 mm rifle). Shots whose uncertainty could
   change the decimal score are stored as `BOUNDARY_UNCERTAIN`, not as clean results.
+- The 95 % radius includes a calibration term (`model_sigma_mm`). A real target on the
+  nominal (uncalibrated) layout uses 1 mm, so most of its shots are flagged near a line
+  until calibration profiles can be recorded from the app. See `VALIDATION.md`.
 
 ## Rules
 

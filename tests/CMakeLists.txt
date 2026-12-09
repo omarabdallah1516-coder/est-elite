@@ -32,9 +32,10 @@ add_executable(est_tests
     session/session_test.cpp
     session/corrections_test.cpp
     session/final_test.cpp
+    validation/validation_test.cpp
     session/competition_test.cpp)
 target_link_libraries(est_tests PRIVATE
-    est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline est::session
+    est::core est::data est::scoring est::rules est::locate est::sim est::proto est::pipeline est::session est::validation
     nlohmann_json::nlohmann_json GTest::gtest_main)
 target_include_directories(est_tests PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/scoring)
 target_compile_definitions(est_tests PRIVATE

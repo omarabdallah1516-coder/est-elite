@@ -67,6 +67,9 @@ public:
         QString actor = QStringLiteral("operator");
         /// Nominal sensor square (half side, mm) until calibration profiles exist.
         double nominal_sensor_half_mm = 100.0;
+        /// Position uncertainty (1 sigma, mm) added for a real target while its layout is
+        /// the nominal square (no calibration profile yet): keeps near-line flags honest.
+        double uncalibrated_model_sigma_mm = 1.0;
         device::LinkOptions link;
         quint16 discovery_port = device::kDefaultDiscoveryPort;  ///< 0: no discovery
         QString name = QStringLiteral("Station 1");
