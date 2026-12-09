@@ -12,7 +12,7 @@
 | 5. Desktop UI | Software | Every control works with simulator and replay | 5a session model (PR #5) and 5b station app (PR #6) done with the simulator; replay input comes with Phase 7 |
 | 6. Competition | Software | Two simulated targets run qualification and final | In progress: 6a corrections, competitions and qualification ranking; 6b several stations in one window, start list, live results and referee dialog (PR #8); 6c finals with eliminations and shoot-off decisions, eight simulated targets tested |
 | 7. Analytics and reports | Software | Report numbers match database queries | Done in tests: session statistics, CSV, Excel and PDF for sessions, qualification and final; totals checked against independent SQL |
-| 8. Validation | Both | Acceptance thresholds met on hardware or limits documented | — |
+| 8. Validation | Both | Acceptance thresholds met on hardware or limits documented | Software side done (`VALIDATION.md`, `est-validate`, calibration uncertainty in the solver); hardware validation waits for a real target |
 | 9. Delivery | Both | Clean install on fresh Windows 10 and 11 | — |
 
 Priority: air pistol first. Air rifle decimal scoring (0.125 mm) is a stretch goal.

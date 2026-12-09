@@ -24,6 +24,11 @@ struct LocalizationOptions {
     /// Reject solutions further than this outside the sensors' bounding box (mm).
     double max_outside_frame_mm = 20.0;
     int max_iterations = 50;  ///< per starting point
+    /// Position error (1 sigma per axis, mm) from everything timing noise does not cover:
+    /// sensor positions and channel delays as calibrated, speed of sound (temperature).
+    /// Added to the covariance so the 95 % radius and near-line flags stay honest when
+    /// the calibration is imperfect. 0 only when the layout is exactly known (simulation).
+    double model_sigma_mm = 0.0;
 };
 
 struct LocalizationResult {
@@ -33,7 +38,8 @@ struct LocalizationResult {
     int channels_used = 0;
     int iterations = 0;           ///< Gauss-Newton iterations over all starting points
     double residual_rms_us = 0;   ///< 0 with exactly 3 channels (no redundancy)
-    /// Position covariance (mm²) from timing_sigma_us and the geometry.
+    /// Position covariance (mm²) from timing_sigma_us and the geometry, plus
+    /// model_sigma_mm² on each axis.
     double cov_xx = 0, cov_xy = 0, cov_yy = 0;
     /// Radius (mm) containing the true position with ~95 % probability, using the
     /// major axis of the error ellipse (conservative).

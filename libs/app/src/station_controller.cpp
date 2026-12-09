@@ -323,6 +323,10 @@ bool StationController::beginSession(std::int64_t id) {
     const double h = options_.nominal_sensor_half_mm;
     setup.layout = {{{-h, h}, {h, h}, {h, -h}, {-h, -h}}, {0.0, 0.0, 0.0, 0.0}};
     setup.target = target_;
+    // The simulator's sensors are exactly where the nominal layout says; a real target's
+    // are not known until it is calibrated.
+    setup.localization.model_sigma_mm =
+        simulatedTarget() ? 0.0 : options_.uncalibrated_model_sigma_mm;
     setup.sighter = sighter_mode_;
     station_->setSession(setup);
     refreshSummary();
