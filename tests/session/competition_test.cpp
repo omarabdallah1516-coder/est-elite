@@ -35,7 +35,7 @@ protected:
         est::session::NewCompetition n;
         n.name = "Cairo Open";
         n.rule_set_code = code;
-        n.rule_set_version = "2023.2";
+        n.rule_set_version = "2023.3";
         n.data_source = est::core::DataSource::TestFixture;
         return est::session::create_competition(*db_, n, "director");
     }
@@ -55,7 +55,7 @@ protected:
             est::session::add_entry(*db_, comp, athlete(last), 1, fp, std::nullopt, "d");
         const auto session = est::session::create_qualification_session(*db_, entry, "d");
         (void)est::session::apply_event(*db_, session, est::session::SessionEvent::Start, "d");
-        const auto& spec = est::rules::find_builtin(code, "2023.2").target;
+        const auto& spec = est::rules::find_builtin(code, "2023.3").target;
         for (std::size_t i = 0; i < tenths.size(); ++i) {
             const double x = x_for_tenths(spec, tenths[i]);
             const auto sc = est::scoring::score_shot(spec, x, 0.0);
@@ -84,12 +84,12 @@ protected:
 }  // namespace
 
 TEST(QualificationFormat, BuiltinRuleSetsDefineItAsUnverified) {
-    const auto& pistol = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.2");
+    const auto& pistol = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.3");
     ASSERT_TRUE(pistol.qualification.has_value());
     EXPECT_EQ(pistol.qualification->shots, 60);
     EXPECT_EQ(pistol.qualification->scoring, est::rules::QualificationScoring::Integer);
     EXPECT_EQ(pistol.qualification->tie_break.front(), est::rules::TieBreak::InnerTens);
-    const auto& rifle = est::rules::find_builtin("ISSF_10M_AIR_RIFLE", "2023.2");
+    const auto& rifle = est::rules::find_builtin("ISSF_10M_AIR_RIFLE", "2023.3");
     ASSERT_TRUE(rifle.qualification.has_value());
     EXPECT_EQ(rifle.qualification->scoring, est::rules::QualificationScoring::Decimal);
     EXPECT_FALSE(pistol.target.verified);
@@ -97,7 +97,7 @@ TEST(QualificationFormat, BuiltinRuleSetsDefineItAsUnverified) {
 }
 
 TEST(QualificationFormat, ParserRejectsBadSections) {
-    std::string base(est::rules::builtin_rule_set_text("ISSF_10M_AIR_PISTOL", "2023.2"));
+    std::string base(est::rules::builtin_rule_set_text("ISSF_10M_AIR_PISTOL", "2023.3"));
     const auto with = [&](const std::string& from, const std::string& to) {
         std::string t = base;
         const auto pos = t.find(from);
@@ -146,7 +146,7 @@ TEST_F(CompetitionTest, ListsCompetitionsNewestFirstWithEntryCounts) {
     EXPECT_EQ(list[0].entries, 0);
     EXPECT_EQ(list[1].id, pistol);
     EXPECT_EQ(list[1].name, "Cairo Open");
-    EXPECT_EQ(list[1].rule_set_version, "2023.2");
+    EXPECT_EQ(list[1].rule_set_version, "2023.3");
     EXPECT_EQ(list[1].data_source, est::core::DataSource::TestFixture);
     EXPECT_EQ(list[1].entries, 1);
 }
@@ -171,7 +171,7 @@ TEST_F(CompetitionTest, QualificationSessionFollowsTheCompetition) {
     n.kind = est::session::SessionKind::Qualification;
     n.competition_id = comp;
     n.rule_set_code = "ISSF_10M_AIR_PISTOL";
-    n.rule_set_version = "2023.2";
+    n.rule_set_version = "2023.3";
     n.data_source = est::core::DataSource::Simulation;
     EXPECT_THROW((void)est::session::create_session(*db_, n, "d"), SessionError);
     n.data_source = est::core::DataSource::TestFixture;
@@ -259,7 +259,7 @@ TEST_F(CompetitionTest, CompetitionNeedsNameAndQualificationFormat) {
     est::session::NewCompetition n;
     n.name = "  ";
     n.rule_set_code = "ISSF_10M_AIR_PISTOL";
-    n.rule_set_version = "2023.2";
+    n.rule_set_version = "2023.3";
     EXPECT_THROW((void)est::session::create_competition(*db_, n, "d"), SessionError);
     n.name = "X";
     n.rule_set_version = "1999";

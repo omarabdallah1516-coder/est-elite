@@ -43,7 +43,7 @@ struct NewSession {
     SessionKind kind = SessionKind::Training;
     core::DataSource data_source = core::DataSource::RealHardware;
     std::string rule_set_code;     ///< built-in rule set, e.g. "ISSF_10M_AIR_PISTOL"
-    std::string rule_set_version;  ///< e.g. "2023.2"
+    std::string rule_set_version;  ///< e.g. "2023.3"
     std::optional<int> planned_shots;  ///< match shots; > 0 when set
     std::optional<std::int64_t> device_id;
     std::optional<std::int64_t> competition_id;
@@ -63,6 +63,7 @@ struct SessionInfo {
     std::string created_at;
     std::optional<std::string> started_at;
     std::optional<std::string> ended_at;
+    std::optional<std::int64_t> competition_id;
 };
 
 /// Creates a session in PREPARATION. The discipline comes from the rule set, whose exact

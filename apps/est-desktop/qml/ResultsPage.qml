@@ -14,10 +14,16 @@ Item {
         spacing: 6
 
         Label {
-            text: page.competition.currentId > 0 ? page.competition.currentName + " · Qualification"
+            text: page.competition.currentId > 0 ? page.competition.currentName
                                                  : "No competition selected"
             font.pixelSize: 24
             font.bold: true
+        }
+        TabBar {
+            id: stageTabs
+            objectName: "resultsStageTabs"
+            TabButton { text: "Qualification"; width: implicitWidth }
+            TabButton { objectName: "finalResultsTab"; text: "Final"; enabled: page.competition.hasFinal; width: implicitWidth }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -36,51 +42,59 @@ Item {
                 text: "Rule set not yet verified against the current ISSF edition — not for official results"
             }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            Label { text: "Rank"; Layout.preferredWidth: 60; font.bold: true }
-            Label { text: "Athlete"; Layout.fillWidth: true; font.bold: true }
-            Label { text: "Relay / FP"; Layout.preferredWidth: 90; font.bold: true }
-            Label { text: "Series"; Layout.preferredWidth: 360; font.bold: true }
-            Label { text: "Shots"; Layout.preferredWidth: 60; font.bold: true }
-            Label { text: "Inner 10"; Layout.preferredWidth: 70; font.bold: true }
-            Label { text: "Total"; Layout.preferredWidth: 90; font.bold: true }
-            Label { text: "State"; Layout.preferredWidth: 110; font.bold: true }
-        }
-        ListView {
-            objectName: "resultsList"
+        StackLayout {
             Layout.fillWidth: true
             Layout.fillHeight: true
-            clip: true
-            model: page.competition.ranking
-            delegate: Rectangle {
-                required property var modelData
-                required property int index
-                width: ListView.view.width
-                height: 34
-                color: index % 2 === 0 ? "#f7f7f7" : "white"
+            currentIndex: stageTabs.currentIndex
+            ColumnLayout {
                 RowLayout {
-                    anchors.fill: parent
-                    Label {
-                        Layout.preferredWidth: 60
-                        text: modelData.rank === undefined ? "" : modelData.rank + (modelData.tied ? " =" : "")
-                        font.bold: true
-                        font.pixelSize: 18
+                    Layout.fillWidth: true
+                    Label { text: "Rank"; Layout.preferredWidth: 60; font.bold: true }
+                    Label { text: "Athlete"; Layout.fillWidth: true; font.bold: true }
+                    Label { text: "Relay / FP"; Layout.preferredWidth: 90; font.bold: true }
+                    Label { text: "Series"; Layout.preferredWidth: 360; font.bold: true }
+                    Label { text: "Shots"; Layout.preferredWidth: 60; font.bold: true }
+                    Label { text: "Inner 10"; Layout.preferredWidth: 70; font.bold: true }
+                    Label { text: "Total"; Layout.preferredWidth: 90; font.bold: true }
+                    Label { text: "State"; Layout.preferredWidth: 110; font.bold: true }
+                }
+                ListView {
+                    objectName: "resultsList"
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    clip: true
+                    model: page.competition.ranking
+                    delegate: Rectangle {
+                        required property var modelData
+                        required property int index
+                        width: ListView.view.width
+                        height: 34
+                        color: index % 2 === 0 ? "#f7f7f7" : "white"
+                        RowLayout {
+                            anchors.fill: parent
+                            Label {
+                                Layout.preferredWidth: 60
+                                text: modelData.rank === undefined ? "" : modelData.rank + (modelData.tied ? " =" : "")
+                                font.bold: true
+                                font.pixelSize: 18
+                            }
+                            Label { Layout.fillWidth: true; text: modelData.name; font.pixelSize: 18; elide: Text.ElideRight }
+                            Label { Layout.preferredWidth: 90; text: modelData.relay + " / " + modelData.firingPoint }
+                            Label { Layout.preferredWidth: 360; text: modelData.series; elide: Text.ElideRight }
+                            Label { Layout.preferredWidth: 60; text: modelData.shots }
+                            Label { Layout.preferredWidth: 70; text: modelData.innerTens }
+                            Label { Layout.preferredWidth: 90; text: modelData.total; font.bold: true; font.pixelSize: 18 }
+                            Label { Layout.preferredWidth: 110; text: modelData.state || "waiting" }
+                        }
                     }
-                    Label { Layout.fillWidth: true; text: modelData.name; font.pixelSize: 18; elide: Text.ElideRight }
-                    Label { Layout.preferredWidth: 90; text: modelData.relay + " / " + modelData.firingPoint }
-                    Label { Layout.preferredWidth: 360; text: modelData.series; elide: Text.ElideRight }
-                    Label { Layout.preferredWidth: 60; text: modelData.shots }
-                    Label { Layout.preferredWidth: 70; text: modelData.innerTens }
-                    Label { Layout.preferredWidth: 90; text: modelData.total; font.bold: true; font.pixelSize: 18 }
-                    Label { Layout.preferredWidth: 110; text: modelData.state || "waiting" }
+                }
+                Label {
+                    text: "= tied after every tie-break step: the jury decides"
+                    color: "#666"
+                    visible: page.competition.ranking.some(e => e.tied)
                 }
             }
-        }
-        Label {
-            text: "= tied after every tie-break step: the jury decides"
-            color: "#666"
-            visible: page.competition.ranking.some(e => e.tied)
+            FinalResults { competition: page.competition }
         }
     }
 }

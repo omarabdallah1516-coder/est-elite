@@ -1,7 +1,7 @@
 {
   "format": 1,
   "code": "ISSF_10M_AIR_PISTOL",
-  "version": "2023.2",
+  "version": "2023.3",
   "discipline": "AIR_PISTOL_10M",
   "verified": false,
   "sources": [
@@ -28,7 +28,8 @@
     "Confirm that a shot exactly on a decimal line scores the higher value.",
     "Confirm the inner ten rule for EST decimal scoring (touching the 5.0 mm ring).",
     "Confirm the qualification tie-break order (inner tens, then last series backwards, then last shots backwards) against ISSF Technical Rules 6.15 of the current edition.",
-    "Qualification scored in full rings per ISSF Technical Rules 2023 rule 6.3.3.2 (decimal only for the listed rifle events); confirm for the current edition."
+    "Qualification scored in full rings per ISSF Technical Rules 2023 rule 6.3.3.2 (decimal only for the listed rifle events); confirm for the current edition.",
+    "Confirm the final format (8 finalists, 2 series of 5 shots in 250 s, then single shots in 50 s, lowest eliminated after shot 12 and every 2 shots, 24 shots, decimal scoring) and the shoot-off procedure for ties at an elimination against the current ISSF rules."
   ],
   "projectile_diameter_mm": 4.5,
   "boundary_rule": "TOUCH_SCORES_HIGHER",
@@ -59,5 +60,18 @@
       "SERIES_BACKWARDS",
       "SHOTS_BACKWARDS"
     ]
+  },
+  "final": {
+    "finalists": 8,
+    "scoring": "DECIMAL",
+    "opening_series": [
+      5,
+      5
+    ],
+    "series_time_s": 250,
+    "single_shot_time_s": 50,
+    "first_elimination_after": 12,
+    "eliminate_every": 2,
+    "shots": 24
   }
 }

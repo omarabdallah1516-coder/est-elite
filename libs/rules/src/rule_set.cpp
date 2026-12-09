@@ -12,7 +12,7 @@ using nlohmann::json;
 const std::set<std::string> kKnownKeys = {
     "format",      "code",          "version",   "discipline",       "verified",
     "sources",     "open_questions", "projectile_diameter_mm",       "boundary_rule",
-    "max_decimal", "rings_mm",      "inner_ten", "black_diameter_mm", "qualification"};
+    "max_decimal", "rings_mm",      "inner_ten", "black_diameter_mm", "qualification", "final"};
 
 [[noreturn]] void fail(const std::string& message) {
     throw RuleSetError("invalid rule set: " + message);
@@ -107,6 +107,60 @@ QualificationFormat parse_qualification(const json& q) {
             }
         }
         f.tie_break.push_back(tb);
+    }
+    return f;
+}
+
+FinalFormat parse_final(const json& q) {
+    if (!q.is_object()) {
+        fail("'final' must be an object");
+    }
+    static const std::set<std::string> known = {
+        "finalists",          "scoring",                 "opening_series", "series_time_s",
+        "single_shot_time_s", "first_elimination_after", "eliminate_every", "shots"};
+    for (const auto& [key, value] : q.items()) {
+        if (known.count(key) == 0) {
+            fail("unknown field 'final." + key + "'");
+        }
+    }
+    const auto positive = [&](const char* key) {
+        const json& v = required(q, key);
+        if (!v.is_number_integer() || v.get<int>() <= 0) {
+            fail(std::string("'final.") + key + "' must be a positive integer");
+        }
+        return v.get<int>();
+    };
+    FinalFormat f;
+    f.finalists = positive("finalists");
+    f.series_time_s = positive("series_time_s");
+    f.single_shot_time_s = positive("single_shot_time_s");
+    f.first_elimination_after = positive("first_elimination_after");
+    f.eliminate_every = positive("eliminate_every");
+    f.shots = positive("shots");
+    if (required_string(q, "scoring") != "DECIMAL") {
+        fail("final scoring must be DECIMAL");
+    }
+    const json& series = required(q, "opening_series");
+    if (!series.is_array() || series.empty()) {
+        fail("'final.opening_series' must be a non-empty array");
+    }
+    int opening = 0;
+    for (const json& n : series) {
+        if (!n.is_number_integer() || n.get<int>() <= 0) {
+            fail("'final.opening_series' entries must be positive integers");
+        }
+        f.opening_series.push_back(n.get<int>());
+        opening += n.get<int>();
+    }
+    if (f.finalists < 2) {
+        fail("a final needs at least two finalists");
+    }
+    if (opening > f.first_elimination_after) {
+        fail("the opening series must end before the first elimination");
+    }
+    if (f.shots != f.first_elimination_after + f.eliminate_every * (f.finalists - 2)) {
+        fail("final shots must equal first_elimination_after + eliminate_every x "
+             "(finalists - 2)");
     }
     return f;
 }
@@ -238,6 +292,9 @@ RuleSet parse_rule_set(std::string_view json_text) {
     }
     if (doc.contains("qualification")) {
         set.qualification = parse_qualification(doc["qualification"]);
+    }
+    if (doc.contains("final")) {
+        set.final_format = parse_final(doc["final"]);
     }
     return set;
 }

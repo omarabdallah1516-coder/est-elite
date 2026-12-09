@@ -132,7 +132,8 @@ std::optional<SessionState> next_state(SessionState from, SessionEvent event) no
     return std::nullopt;
 }
 
-std::int64_t create_session(data::Database& db, const NewSession& in, std::string_view actor) {
+std::int64_t detail::insert_session(data::Connection& c, const NewSession& in,
+                                    std::string_view actor) {
     if (in.planned_shots && *in.planned_shots <= 0) {
         throw SessionError("planned shots must be positive");
     }
@@ -144,8 +145,6 @@ std::int64_t create_session(data::Database& db, const NewSession& in, std::strin
     } catch (const rules::RuleSetError& e) {
         throw SessionError(e.what());
     }
-    auto& c = db.connection();
-    data::Transaction tx(c);
     {
         data::Statement athlete(c, "SELECT 1 FROM athletes WHERE id = ?");
         athlete.bind(1, in.athlete_id);
@@ -206,6 +205,13 @@ std::int64_t create_session(data::Database& db, const NewSession& in, std::strin
                    {"data_source", core::to_string(in.data_source)},
                    {"rule_set", set->target.code + " " + set->target.version},
                    {"rule_set_verified", set->target.verified}});
+    return id;
+}
+
+std::int64_t create_session(data::Database& db, const NewSession& in, std::string_view actor) {
+    auto& c = db.connection();
+    data::Transaction tx(c);
+    const std::int64_t id = detail::insert_session(c, in, actor);
     tx.commit();
     return id;
 }
@@ -214,7 +220,7 @@ SessionInfo get_session(data::Database& db, std::int64_t session_id) {
     data::Statement s(db.connection(),
                       "SELECT s.id, s.athlete_id, s.kind, s.discipline, s.data_source, s.state, "
                       "s.planned_shots, r.code, r.version, s.device_id, s.created_at, "
-                      "s.started_at, s.ended_at FROM sessions s "
+                      "s.started_at, s.ended_at, s.competition_id FROM sessions s "
                       "LEFT JOIN rule_sets r ON r.id = s.rule_set_id WHERE s.id = ?");
     s.bind(1, session_id);
     if (!s.step()) {
@@ -248,6 +254,9 @@ SessionInfo get_session(data::Database& db, std::int64_t session_id) {
     }
     if (!s.is_null(12)) {
         info.ended_at = s.column_text(12);
+    }
+    if (!s.is_null(13)) {
+        info.competition_id = s.column_int64(13);
     }
     return info;
 }

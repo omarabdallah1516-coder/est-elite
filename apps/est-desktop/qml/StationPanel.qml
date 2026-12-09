@@ -211,6 +211,28 @@ Item {
                                                         r.code, r.version, plannedBox.value)
                             }
                         }
+                        // Competition: a finalist's final on this target
+                        RowLayout {
+                            visible: panel.competition !== null && panel.competition.hasFinal
+                            Label { text: "Final" }
+                            ComboBox {
+                                id: finalistBox
+                                objectName: "finalistCombo"
+                                Layout.fillWidth: true
+                                model: panel.competition ? panel.competition.finalStandings.filter(
+                                           f => f.state === "PREPARATION") : []
+                                textRole: "name"
+                                displayText: currentIndex >= 0
+                                             ? "Position " + model[currentIndex].startPosition + " · " + currentText
+                                             : "No finalists waiting"
+                            }
+                            Button {
+                                objectName: "startFinalButton"
+                                text: "Start"
+                                enabled: controller.targetOnline && finalistBox.count > 0
+                                onClicked: controller.startPreparedSession(finalistBox.model[finalistBox.currentIndex].sessionId)
+                            }
+                        }
                         // Competition: the entry's qualification on this target
                         RowLayout {
                             visible: panel.competition !== null && panel.competition.currentId > 0

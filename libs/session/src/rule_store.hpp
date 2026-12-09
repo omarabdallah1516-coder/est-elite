@@ -5,6 +5,7 @@
 
 #include "est/data/sqlite.hpp"
 #include "est/rules/rule_set.hpp"
+#include "est/session/session.hpp"
 
 namespace est::session::detail {
 
@@ -13,5 +14,9 @@ namespace est::session::detail {
 /// version is refused (SessionError): rule values never change without a new version.
 std::int64_t ensure_rule_set(data::Connection& c, const rules::RuleSet& set,
                              std::string_view text);
+
+/// create_session without its own transaction, for callers that create several
+/// sessions atomically.
+std::int64_t insert_session(data::Connection& c, const NewSession& in, std::string_view actor);
 
 }  // namespace est::session::detail

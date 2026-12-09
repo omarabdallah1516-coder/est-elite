@@ -64,5 +64,11 @@ enforced (the software refuses) or reported (status, flag or log message).
   yet checked against rule 6.15 of the current ISSF edition. Athletes still level after
   every tie-break share a rank and are flagged `tied` for the jury; there is no automatic
   shoot-off.
-- Finals, start lists across relays and team events are not implemented yet.
-- Live results show the qualification only; finals are not implemented yet (Phase 6c).
+- Team events and mixed-team finals are not implemented.
+- Finals: the format (rule set version 2023.3) is unverified. Series times are shown but
+  not enforced; the software does not issue range commands or time limits. Shots fired
+  after an athlete's elimination, or beyond the final's last shot, are shown as not
+  counted. Shoot-offs are fired outside the final's sessions and their result is
+  recorded by the referee as a decision.
+- A final needs exactly the rule set's number of ranked finalists; smaller fields are
+  refused rather than run with a guessed format.

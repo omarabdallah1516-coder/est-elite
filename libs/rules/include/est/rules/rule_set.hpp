@@ -41,11 +41,26 @@ struct QualificationFormat {
     std::vector<TieBreak> tie_break;
 };
 
+/// Final format (optional field "final"): a fixed group of finalists starts from zero,
+/// fires opening series, then single shots; after `first_elimination_after` shots and
+/// every `eliminate_every` shots after that the lowest total is eliminated, until two
+/// athletes fire the last shots for first place. Scores are decimal.
+struct FinalFormat {
+    int finalists = 0;
+    std::vector<int> opening_series;  ///< shots per opening series
+    int series_time_s = 0;            ///< informational (displayed, not enforced)
+    int single_shot_time_s = 0;       ///< informational (displayed, not enforced)
+    int first_elimination_after = 0;
+    int eliminate_every = 0;
+    int shots = 0;
+};
+
 /// A parsed rule set: the scoring geometry plus the questions still open about it.
 struct RuleSet {
     scoring::TargetSpec target;
     std::vector<std::string> open_questions;
     std::optional<QualificationFormat> qualification;
+    std::optional<FinalFormat> final_format;
 };
 
 /// Parses and validates one rule-set document (format 1). Unknown fields, missing

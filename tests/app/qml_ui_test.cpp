@@ -12,7 +12,10 @@
 #include <gtest/gtest.h>
 
 #include <algorithm>
+#include <array>
 #include <functional>
+#include <optional>
+#include <vector>
 
 #include "../data/test_support.hpp"
 #include "../locate/layouts.hpp"
@@ -314,6 +317,112 @@ TEST(QmlUi, RunsACompetitionWithTwoStationsLiveResultsAndARefereeDecision) {
 
     ASSERT_TRUE(first->completeSession());
     ASSERT_TRUE(second->completeSession());
+    QCoreApplication::processEvents();
+    teardown(root);
+    EXPECT_TRUE(qml_warnings().isEmpty()) << qml_warnings().join('\n').toStdString();
+}
+
+TEST(QmlUi, RunsAFinalWithEightStationsAndRecordsTheShootOffDecision) {
+    est::test::TempDir dir;
+    constexpr int kStations = 8;
+    std::array<std::optional<est::device::SimulatedTarget>, kStations> targets;
+    for (int i = 0; i < kStations; ++i) {
+        est::device::SimulatedTargetOptions sim;
+        sim.device_id = QStringLiteral("SIM-%1").arg(i + 1);
+        sim.model.true_layout = est::test::square_layout();
+        sim.model.timing_sigma_us = 0.0;
+        sim.heartbeat_interval_ms = 100;
+        targets[static_cast<std::size_t>(i)].emplace(sim);
+        ASSERT_TRUE(targets[static_cast<std::size_t>(i)]->listen());
+    }
+    est::app::RangeController::Options o;
+    o.database_path = QString::fromStdString((dir.path() / "est.db").string());
+    o.discovery_port = 0;
+    o.initial_stations = kStations;
+    est::app::RangeController range(o);
+    auto& comp = *range.competition();
+
+    // Qualification through the controllers (covered by the other UI test).
+    ASSERT_GT(comp.createCompetition("Cup", "", "ISSF_10M_AIR_PISTOL", "2023.3", "SIMULATION"), 0);
+    std::vector<qint64> athletes;
+    for (int i = 0; i < kStations; ++i) {
+        est::app::StationController* s = range.station(i);
+        ASSERT_TRUE(s->connectToTarget(QStringLiteral("127.0.0.1"),
+                                       targets[static_cast<std::size_t>(i)]->port()));
+        ASSERT_TRUE(wait_for([&] { return s->targetOnline(); }));
+        athletes.push_back(comp.createAthlete("A", QStringLiteral("Shooter%1").arg(i + 1), ""));
+        ASSERT_TRUE(s->startQualification(comp.addEntry(athletes.back(), 1, i + 1, "")));
+        ASSERT_TRUE(s->setSighterMode(false));
+        targets[static_cast<std::size_t>(i)]->fire({3.0 * i, 0.0});
+        ASSERT_TRUE(wait_for([&] { return s->shots()->rowCount() == 1; }));
+        ASSERT_TRUE(s->completeSession());
+    }
+
+    QQmlApplicationEngine engine;
+    QObject* root = load(engine, range);
+    ASSERT_NE(root, nullptr) << qml_warnings().join('\n').toStdString();
+
+    click(find(root, "createFinalButton"));
+    ASSERT_TRUE(comp.hasFinal()) << comp.lastError().toStdString();
+    QCoreApplication::processEvents();
+
+    // Every panel starts the first waiting finalist from its own combo box.
+    std::vector<QObject*> panels;
+    for (QObject* obj : all_objects(root)) {
+        if (obj->objectName() == QLatin1String("stationPanel")) {
+            panels.push_back(obj);
+        }
+    }
+    ASSERT_EQ(panels.size(), static_cast<std::size_t>(kStations));
+    std::vector<est::app::StationController*> stations;
+    for (QObject* panel : panels) {
+        auto* s = panel->property("controller").value<est::app::StationController*>();
+        click(find(panel, "startFinalButton"));
+        ASSERT_EQ(s->sessionKind(), QStringLiteral("FINAL")) << s->lastError().toStdString();
+        ASSERT_TRUE(s->setSighterMode(false));
+        stations.push_back(s);
+        QCoreApplication::processEvents();
+    }
+
+    // The station of the two finalists listed last ties after 12 shots.
+    const auto device_index = [&](est::app::StationController* s) {
+        return s->deviceName().mid(4).toInt() - 1;
+    };
+    for (std::size_t p = 0; p < stations.size(); ++p) {
+        const double x = p < 6 ? 2.0 * static_cast<double>(p) : 14.0;
+        for (int k = 0; k < 12; ++k) {
+            targets[static_cast<std::size_t>(device_index(stations[p]))]->fire({x, 0.0});
+        }
+        ASSERT_TRUE(wait_for([&] { return stations[p]->shots()->rowCount() == 12; }));
+    }
+    QCoreApplication::processEvents();
+    ASSERT_EQ(comp.finalStatus(), QStringLiteral("TIE_AT_ELIMINATION"));
+    EXPECT_TRUE(find(root, "finalStatusLabel")->property("text").toString().contains("Tie after shot 12"));
+    EXPECT_EQ(find(root, "finalList")->property("count").toInt(), kStations);
+
+    QObject* loser = find(root, "finalLoserCombo");
+    ASSERT_NE(loser, nullptr);
+    EXPECT_EQ(loser->property("count").toInt(), 2);
+    loser->setProperty("currentIndex", 1);
+    set_text(root, "finalRefereeField", QStringLiteral("Ref A"));
+    set_text(root, "finalReasonField", QStringLiteral("shoot-off 9.9 against 10.3"));
+    QCoreApplication::processEvents();
+    click(find(root, "finalDecisionButton"));
+    EXPECT_EQ(comp.finalStatus(), QStringLiteral("IN_PROGRESS")) << comp.lastError().toStdString();
+    EXPECT_EQ(comp.finalStageShot(), 14);
+
+    if (const QString path = qEnvironmentVariable("EST_UI_FINAL_SCREENSHOT"); !path.isEmpty()) {
+        find(root, "pageTabs")->setProperty("currentIndex", 2);
+        find(root, "resultsStageTabs")->setProperty("currentIndex", 1);
+        QCoreApplication::processEvents();
+        if (auto* window = qobject_cast<QQuickWindow*>(root)) {
+            window->grabWindow().save(path);
+        }
+    }
+
+    for (auto* s : stations) {
+        ASSERT_TRUE(s->completeSession());
+    }
     QCoreApplication::processEvents();
     teardown(root);
     EXPECT_TRUE(qml_warnings().isEmpty()) << qml_warnings().join('\n').toStdString();

@@ -40,7 +40,7 @@ TEST(RuleSets, BuiltinsLoadAndCiteSources) {
 }
 
 TEST(RuleSets, PistolGeometryMatchesRuleText) {
-    const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.2").target;
+    const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_PISTOL", "2023.3").target;
     EXPECT_EQ(spec.discipline, est::scoring::Discipline::AirPistol10m);
     EXPECT_DOUBLE_EQ(spec.rings.front().diameter_mm, 11.5);
     EXPECT_DOUBLE_EQ(spec.rings.back().diameter_mm, 155.5);
@@ -49,7 +49,7 @@ TEST(RuleSets, PistolGeometryMatchesRuleText) {
 }
 
 TEST(RuleSets, RifleGeometryMatchesRuleText) {
-    const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_RIFLE", "2023.2").target;
+    const auto& spec = est::rules::find_builtin("ISSF_10M_AIR_RIFLE", "2023.3").target;
     EXPECT_DOUBLE_EQ(est::scoring::scoring_radius_mm(spec, 10), 2.5);
     EXPECT_DOUBLE_EQ(est::scoring::scoring_radius_mm(spec, 1), 25.0);
     EXPECT_EQ(spec.inner_ten.method, est::scoring::InnerTenMethod::CoverDot);
