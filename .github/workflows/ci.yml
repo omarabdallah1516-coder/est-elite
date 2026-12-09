@@ -43,7 +43,7 @@ jobs:
         if: matrix.name == 'clang-release'
         run: |
           cmake --install build --prefix "$RUNNER_TEMP/est-elite"
-          QT_QPA_PLATFORM=offscreen "$RUNNER_TEMP/est-elite/bin/est-desktop" --smoke-test
+          QT_QPA_PLATFORM=offscreen timeout 120 "$RUNNER_TEMP/est-elite/bin/est-desktop" --smoke-test
           "$RUNNER_TEMP/est-elite/bin/est-calibrate" list --database "$RUNNER_TEMP/smoke.db"
 
   windows:
@@ -79,6 +79,7 @@ jobs:
   windows-installer:
     name: Windows installer
     runs-on: windows-2022
+    timeout-minutes: 90
     env:
       VCPKG_ROOT: ${{ github.workspace }}/vcpkg
     steps:
@@ -120,7 +121,8 @@ jobs:
           }
           $bin = Join-Path $target 'bin'
           Get-ChildItem $bin | Select-Object -ExpandProperty Name
-          $app = Start-Process (Join-Path $bin 'est-desktop.exe') -ArgumentList '--smoke-test' -Wait -PassThru
+          $app = Start-Process (Join-Path $bin 'est-desktop.exe') -ArgumentList '--smoke-test' -PassThru
+          if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'est-desktop --smoke-test did not finish in 2 minutes' }
           if ($app.ExitCode -ne 0) { throw "est-desktop --smoke-test exit code $($app.ExitCode)" }
           & (Join-Path $bin 'est-calibrate.exe') list --database "${{ runner.temp }}\smoke.db"
           if ($LASTEXITCODE -ne 0) { throw "est-calibrate exit code $LASTEXITCODE" }
