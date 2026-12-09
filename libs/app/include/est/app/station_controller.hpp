@@ -24,6 +24,7 @@ namespace est::app {
 /// abort. Every action that can fail reports through `lastError` and returns false.
 class StationController : public QObject {
     Q_OBJECT
+    Q_PROPERTY(QString stationName READ stationName CONSTANT)
     Q_PROPERTY(QString connectionState READ connectionState NOTIFY connectionChanged)
     Q_PROPERTY(bool targetOnline READ targetOnline NOTIFY connectionChanged)
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY connectionChanged)
@@ -34,6 +35,8 @@ class StationController : public QObject {
     Q_PROPERTY(qint64 sessionId READ sessionId NOTIFY sessionChanged)
     Q_PROPERTY(QString sessionState READ sessionState NOTIFY sessionChanged)
     Q_PROPERTY(QString sessionKind READ sessionKind NOTIFY sessionChanged)
+    Q_PROPERTY(QString athleteName READ athleteName NOTIFY sessionChanged)
+    Q_PROPERTY(qint64 competitionId READ competitionId NOTIFY sessionChanged)
     Q_PROPERTY(QString dataSource READ dataSource NOTIFY sessionChanged)
     Q_PROPERTY(bool ruleSetVerified READ ruleSetVerified NOTIFY sessionChanged)
     Q_PROPERTY(bool sighterMode READ sighterMode NOTIFY sessionChanged)
@@ -64,6 +67,12 @@ public:
         double nominal_sensor_half_mm = 100.0;
         device::LinkOptions link;
         quint16 discovery_port = device::kDefaultDiscoveryPort;  ///< 0: no discovery
+        QString name = QStringLiteral("Station 1");
+        /// Several stations in one window share one database and one discovery listener
+        /// (only one socket can bind the discovery port). When set, database_path,
+        /// backup_directory and discovery_port are not used.
+        std::shared_ptr<data::Database> database;
+        device::DiscoveryListener* discovery = nullptr;
     };
 
     explicit StationController(Options options, QObject* parent = nullptr);
@@ -87,7 +96,23 @@ public:
     Q_INVOKABLE bool completeSession();
     Q_INVOKABLE bool abortSession(const QString& reason);
     Q_INVOKABLE bool setSighterMode(bool sighters);
+    /// Starts the qualification of a competition entry on this target: the session takes
+    /// the competition's rule set, shot count and data source, which must match the target.
+    Q_INVOKABLE bool startQualification(qint64 entry_id);
 
+    // Referee corrections (append-only; the shot record never changes)
+    /// action: RESCORE (x_mm, y_mm measured by the referee), INVALID or ACCEPT.
+    Q_INVOKABLE bool correctShot(int row, const QString& action, double x_mm, double y_mm,
+                                 const QString& referee, const QString& reason);
+    /// Corrections of the shot in `row`, oldest first.
+    Q_INVOKABLE QVariantList correctionHistory(int row) const;
+    /// Re-reads the athlete list (another station or the competition screen added one).
+    void refreshAthletes() { emit athletesChanged(); }
+    /// Drops the target connection and shows why (used by the range, e.g. when another
+    /// station already uses the same target).
+    void refuseTarget(const QString& reason);
+
+    [[nodiscard]] QString stationName() const { return options_.name; }
     [[nodiscard]] QString connectionState() const;
     [[nodiscard]] bool targetOnline() const;
     [[nodiscard]] QString deviceName() const;
@@ -98,6 +123,8 @@ public:
     [[nodiscard]] qint64 sessionId() const;
     [[nodiscard]] QString sessionState() const;
     [[nodiscard]] QString sessionKind() const;
+    [[nodiscard]] QString athleteName() const;
+    [[nodiscard]] qint64 competitionId() const;
     [[nodiscard]] QString dataSource() const;
     [[nodiscard]] bool ruleSetVerified() const;
     [[nodiscard]] bool sighterMode() const noexcept { return sighter_mode_; }
@@ -139,14 +166,18 @@ private:
     void refreshSummary();
     void onShotStored(const pipeline::IngestResult& result);
     void rebuildStation(const device::LinkOptions& link);
+    bool beginSession(std::int64_t session_id);
 
     Options options_;
-    std::unique_ptr<data::Database> db_;
+    std::shared_ptr<data::Database> db_;
     std::unique_ptr<device::StationService> station_;
-    device::DiscoveryListener discovery_;
+    device::DiscoveryListener own_discovery_;
+    device::DiscoveryListener* discovery_ = &own_discovery_;
     ShotListModel shots_;
     std::optional<proto::Hello> hello_;
     std::optional<session::SessionInfo> session_;
+    std::optional<std::int64_t> competition_id_;
+    QString athlete_name_;
     const scoring::TargetSpec* target_ = nullptr;
     session::SessionSummary summary_;
     bool sighter_mode_ = false;

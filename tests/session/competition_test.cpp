@@ -134,6 +134,23 @@ TEST_F(CompetitionTest, EntriesAreUniquePerAthleteAndFiringPoint) {
     EXPECT_EQ(est::test::count_rows(db_->connection(), "competition_entries"), 2);
 }
 
+TEST_F(CompetitionTest, ListsCompetitionsNewestFirstWithEntryCounts) {
+    EXPECT_TRUE(est::session::list_competitions(*db_).empty());
+    const auto pistol = competition("ISSF_10M_AIR_PISTOL");
+    (void)est::session::add_entry(*db_, pistol, athlete("One"), 1, 1, std::nullopt, "d");
+    const auto rifle = competition("ISSF_10M_AIR_RIFLE");
+    const auto list = est::session::list_competitions(*db_);
+    ASSERT_EQ(list.size(), 2u);
+    EXPECT_EQ(list[0].id, rifle);
+    EXPECT_EQ(list[0].rule_set_code, "ISSF_10M_AIR_RIFLE");
+    EXPECT_EQ(list[0].entries, 0);
+    EXPECT_EQ(list[1].id, pistol);
+    EXPECT_EQ(list[1].name, "Cairo Open");
+    EXPECT_EQ(list[1].rule_set_version, "2023.2");
+    EXPECT_EQ(list[1].data_source, est::core::DataSource::TestFixture);
+    EXPECT_EQ(list[1].entries, 1);
+}
+
 TEST_F(CompetitionTest, QualificationSessionFollowsTheCompetition) {
     const auto comp = competition("ISSF_10M_AIR_PISTOL");
     const auto ath = athlete("One");

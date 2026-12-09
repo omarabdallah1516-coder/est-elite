@@ -10,7 +10,7 @@
 | 4b. Device service and simulator server | Software | Discovery, reconnection, store-and-forward over TCP with the simulator | Done with the simulator (PR #4); no real target tested yet |
 | 4b. Generation B hardware | Hardware | Pistol bench target met or real limit documented | — |
 | 5. Desktop UI | Software | Every control works with simulator and replay | 5a session model (PR #5) and 5b station app (PR #6) done with the simulator; replay input comes with Phase 7 |
-| 6. Competition | Software | Two simulated targets run qualification and final | In progress: 6a referee corrections, competitions, entries and qualification ranking (library and tests) |
+| 6. Competition | Software | Two simulated targets run qualification and final | In progress: 6a corrections, competitions and qualification ranking; 6b several stations in one window, start list, live results and referee dialog (two simulated targets tested); 6c finals next |
 | 7. Analytics and reports | Software | Report numbers match database queries | — |
 | 8. Validation | Both | Acceptance thresholds met on hardware or limits documented | — |
 | 9. Delivery | Both | Clean install on fresh Windows 10 and 11 | — |

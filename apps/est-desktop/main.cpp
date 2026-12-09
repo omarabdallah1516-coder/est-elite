@@ -1,4 +1,4 @@
-// EST ELITE desktop application: one shooting station.
+// EST ELITE desktop application: the range (stations, competition, live results).
 
 #include <QDir>
 #include <QGuiApplication>
@@ -9,7 +9,7 @@
 #include <exception>
 #include <iostream>
 
-#include "est/app/station_controller.hpp"
+#include "est/app/range_controller.hpp"
 
 int main(int argc, char* argv[]) {
     // One look on every platform (the native Windows style depends on the OS theme).
@@ -27,7 +27,7 @@ int main(int argc, char* argv[]) {
         return 1;
     }
 
-    est::app::StationController::Options options;
+    est::app::RangeController::Options options;
     options.database_path = data_dir + QStringLiteral("/est-elite.db");
     options.backup_directory = data_dir + QStringLiteral("/backups");
     const QString user = qEnvironmentVariable("USERNAME", qEnvironmentVariable("USER"));
@@ -35,9 +35,9 @@ int main(int argc, char* argv[]) {
         options.actor = user;
     }
 
-    std::unique_ptr<est::app::StationController> controller;
+    std::unique_ptr<est::app::RangeController> range;
     try {
-        controller = std::make_unique<est::app::StationController>(options);
+        range = std::make_unique<est::app::RangeController>(options);
     } catch (const std::exception& e) {
         std::cerr << "cannot open the database " << options.database_path.toStdString() << ": "
                   << e.what() << '\n';
@@ -46,7 +46,7 @@ int main(int argc, char* argv[]) {
 
     QQmlApplicationEngine engine;
     engine.setInitialProperties(
-        {{QStringLiteral("controller"), QVariant::fromValue(controller.get())}});
+        {{QStringLiteral("range"), QVariant::fromValue(range.get())}});
     QObject::connect(
         &engine, &QQmlApplicationEngine::objectCreationFailed, &app,
         [] { QCoreApplication::exit(1); }, Qt::QueuedConnection);
