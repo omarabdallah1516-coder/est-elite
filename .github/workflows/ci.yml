@@ -122,6 +122,7 @@ jobs:
           $bin = Join-Path $target 'bin'
           Get-ChildItem $bin | Select-Object -ExpandProperty Name
           $app = Start-Process (Join-Path $bin 'est-desktop.exe') -ArgumentList '--smoke-test' -PassThru
+          $null = $app.Handle  # keeps the exit code readable after WaitForExit
           if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'est-desktop --smoke-test did not finish in 2 minutes' }
           if ($app.ExitCode -ne 0) { throw "est-desktop --smoke-test exit code $($app.ExitCode)" }
           & (Join-Path $bin 'est-calibrate.exe') list --database "${{ runner.temp }}\smoke.db"
