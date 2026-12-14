@@ -25,7 +25,8 @@ namespace est::app {
 /// abort. Every action that can fail reports through `lastError` and returns false.
 class StationController : public QObject {
     Q_OBJECT
-    Q_PROPERTY(QString stationName READ stationName CONSTANT)
+    Q_PROPERTY(QString stationName READ stationName NOTIFY nameChanged)
+    Q_PROPERTY(int stationNumber READ stationNumber CONSTANT)
     Q_PROPERTY(QString connectionState READ connectionState NOTIFY connectionChanged)
     Q_PROPERTY(bool targetOnline READ targetOnline NOTIFY connectionChanged)
     Q_PROPERTY(QString deviceName READ deviceName NOTIFY connectionChanged)
@@ -76,6 +77,8 @@ public:
         device::LinkOptions link;
         quint16 discovery_port = device::kDefaultDiscoveryPort;  ///< 0: no discovery
         QString name = QStringLiteral("Station 1");
+        /// Number shown as "Station N" in the interface language; 0: `name` as given.
+        int number = 0;
         /// Several stations in one window share one database and one discovery listener
         /// (only one socket can bind the discovery port). When set, database_path,
         /// backup_directory and discovery_port are not used.
@@ -125,6 +128,9 @@ public:
 
     /// Re-reads the athlete list (another station or the competition screen added one).
     void refreshAthletes() { emit athletesChanged(); }
+    /// The interface language changed: texts made here (station name, calibration) are
+    /// read again.
+    void retranslate();
     /// Drops the target connection and shows why (used by the range, e.g. when another
     /// station already uses the same target).
     void refuseTarget(const QString& reason);
@@ -133,7 +139,8 @@ public:
     /// a queued refuseTarget.
     void releaseTargetClaim();
 
-    [[nodiscard]] QString stationName() const { return options_.name; }
+    [[nodiscard]] QString stationName() const;
+    [[nodiscard]] int stationNumber() const noexcept { return options_.number; }
     [[nodiscard]] QString connectionState() const;
     [[nodiscard]] bool targetOnline() const;
     [[nodiscard]] QString deviceName() const;
@@ -178,6 +185,7 @@ public:
     [[nodiscard]] data::Database& database() noexcept { return *db_; }
 
 signals:
+    void nameChanged();
     void connectionChanged();
     /// The connected target sent its Hello (deviceName is now its id).
     void targetIdentified();

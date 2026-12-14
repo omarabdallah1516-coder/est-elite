@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Terms.js" as Terms
 
 // Live qualification results of the selected competition, updated with every stored or
 // corrected shot.
@@ -16,25 +17,25 @@ Item {
 
         Label {
             text: page.competition.currentId > 0 ? page.competition.currentName
-                                                 : "No competition selected"
+                                                 : qsTr("No competition selected")
             font.pixelSize: 24
             font.bold: true
         }
         RowLayout {
             visible: page.competition.currentId > 0
-            Label { text: "Export " + (stageTabs.currentIndex === 0 ? "qualification" : "final") }
+            Label { text: stageTabs.currentIndex === 0 ? qsTr("Export qualification") : qsTr("Export final") }
             Button { objectName: "resultsPdfButton"; text: "PDF"; onClicked: page.competition.exportResults(page.stage, "PDF") }
             Button { objectName: "resultsXlsxButton"; text: "Excel"; onClicked: page.competition.exportResults(page.stage, "XLSX") }
             Button { objectName: "resultsCsvButton"; text: "CSV"; onClicked: page.competition.exportResults(page.stage, "CSV") }
             Button {
-                text: "Open folder"
+                text: qsTr("Open folder")
                 visible: page.competition.lastExport !== ""
                 onClicked: Qt.openUrlExternally(page.competition.reportsFolderUrl)
             }
             Label {
                 objectName: "resultsExportLabel"
                 Layout.fillWidth: true
-                text: page.competition.lastExport !== "" ? "Saved: " + page.competition.lastExport
+                text: page.competition.lastExport !== "" ? qsTr("Saved: %1").arg(page.competition.lastExport)
                       : page.competition.lastError
                 color: page.competition.lastExport !== "" ? "#2a6a2a" : "#721c24"
                 elide: Text.ElideMiddle
@@ -43,15 +44,15 @@ Item {
         TabBar {
             id: stageTabs
             objectName: "resultsStageTabs"
-            TabButton { text: "Qualification"; width: implicitWidth }
-            TabButton { objectName: "finalResultsTab"; text: "Final"; enabled: page.competition.hasFinal; width: implicitWidth }
+            TabButton { text: qsTr("Qualification"); width: implicitWidth }
+            TabButton { objectName: "finalResultsTab"; text: qsTr("Final"); enabled: page.competition.hasFinal; width: implicitWidth }
         }
         Rectangle {
             Layout.fillWidth: true
             visible: page.competition.currentDataSource === "SIMULATION"
             color: "#ff9800"
             implicitHeight: 26
-            Label { anchors.centerIn: parent; text: "SIMULATION — not real results"; font.bold: true }
+            Label { anchors.centerIn: parent; text: qsTr("SIMULATION — not real results"); font.bold: true }
         }
         Rectangle {
             Layout.fillWidth: true
@@ -60,7 +61,7 @@ Item {
             implicitHeight: 24
             Label {
                 anchors.centerIn: parent
-                text: "Rule set not yet verified against the current ISSF edition — not for official results"
+                text: qsTr("Rule set not yet verified against the current ISSF edition — not for official results")
             }
         }
         StackLayout {
@@ -70,14 +71,14 @@ Item {
             ColumnLayout {
                 RowLayout {
                     Layout.fillWidth: true
-                    Label { text: "Rank"; Layout.preferredWidth: 60; font.bold: true }
-                    Label { text: "Athlete"; Layout.fillWidth: true; font.bold: true }
-                    Label { text: "Relay / FP"; Layout.preferredWidth: 90; font.bold: true }
-                    Label { text: "Series"; Layout.preferredWidth: 360; font.bold: true }
-                    Label { text: "Shots"; Layout.preferredWidth: 60; font.bold: true }
-                    Label { text: "Inner 10"; Layout.preferredWidth: 70; font.bold: true }
-                    Label { text: "Total"; Layout.preferredWidth: 90; font.bold: true }
-                    Label { text: "State"; Layout.preferredWidth: 110; font.bold: true }
+                    Label { text: qsTr("Rank"); Layout.preferredWidth: 60; font.bold: true; elide: Text.ElideRight }
+                    Label { text: qsTr("Athlete"); Layout.fillWidth: true; font.bold: true; elide: Text.ElideRight }
+                    Label { text: qsTr("Relay / FP"); Layout.preferredWidth: 90; font.bold: true; elide: Text.ElideRight }
+                    Label { text: qsTr("Series"); Layout.preferredWidth: 360; font.bold: true; elide: Text.ElideRight }
+                    Label { text: qsTr("Shots"); Layout.preferredWidth: 60; font.bold: true; elide: Text.ElideRight }
+                    Label { text: qsTr("Inner 10"); Layout.preferredWidth: 70; font.bold: true; elide: Text.ElideRight }
+                    Label { text: qsTr("Total"); Layout.preferredWidth: 90; font.bold: true; elide: Text.ElideRight }
+                    Label { text: qsTr("State"); Layout.preferredWidth: 110; font.bold: true; elide: Text.ElideRight }
                 }
                 ListView {
                     objectName: "resultsList"
@@ -105,12 +106,12 @@ Item {
                             Label { Layout.preferredWidth: 60; text: modelData.shots }
                             Label { Layout.preferredWidth: 70; text: modelData.innerTens }
                             Label { Layout.preferredWidth: 90; text: modelData.total; font.bold: true; font.pixelSize: 18 }
-                            Label { Layout.preferredWidth: 110; text: modelData.state || "waiting" }
+                            Label { Layout.preferredWidth: 110; text: Terms.sessionState(modelData.state) }
                         }
                     }
                 }
                 Label {
-                    text: "= tied after every tie-break step: the jury decides"
+                    text: qsTr("= tied after every tie-break step: the jury decides")
                     color: "#666"
                     visible: page.competition.ranking.some(e => e.tied)
                 }

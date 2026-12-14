@@ -49,7 +49,7 @@ StationController::StationController(Options options, QObject* parent)
             &StationController::discoveredChanged);
     if (!options_.discovery && options_.discovery_port != 0 &&
         !own_discovery_.start(options_.discovery_port)) {
-        last_problem_ = QStringLiteral("discovery unavailable on UDP port %1: %2")
+        last_problem_ = tr("discovery unavailable on UDP port %1: %2")
                             .arg(options_.discovery_port)
                             .arg(own_discovery_.errorString());
     }
@@ -59,6 +59,15 @@ StationController::~StationController() {
     if (station_) {
         station_->stop();
     }
+}
+
+QString StationController::stationName() const {
+    return options_.number > 0 ? tr("Station %1").arg(options_.number) : options_.name;
+}
+
+void StationController::retranslate() {
+    emit nameChanged();
+    emit sessionChanged();  // calibrationText
 }
 
 bool StationController::fail(const QString& message) {
@@ -93,7 +102,7 @@ void StationController::rebuildStation(const device::LinkOptions& link) {
             &StationController::onShotStored);
     connect(station_.get(), &device::StationService::shotRejected, this,
             [this](std::uint32_t sequence, const QString& reason) {
-                last_problem_ = QStringLiteral("shot %1 not stored: %2").arg(sequence).arg(reason);
+                last_problem_ = tr("shot %1 not stored: %2").arg(sequence).arg(reason);
                 emit lastProblemChanged();
             });
     connect(station_.get(), &device::StationService::problem, this, [this](const QString& p) {
@@ -106,10 +115,10 @@ bool StationController::connectToTarget(const QString& host, int port) {
     clearError();
     if (session_ && (session_->state == session::SessionState::Running ||
                      session_->state == session::SessionState::Paused)) {
-        return fail(QStringLiteral("finish or abort the session before changing the target"));
+        return fail(tr("finish or abort the session before changing the target"));
     }
     if (host.trimmed().isEmpty() || port <= 0 || port > 65535) {
-        return fail(QStringLiteral("enter a target address and a port between 1 and 65535"));
+        return fail(tr("enter a target address and a port between 1 and 65535"));
     }
     device::LinkOptions link = options_.link;
     link.host = host.trimmed();
@@ -161,9 +170,9 @@ bool StationController::targetOnline() const {
 
 QString StationController::calibrationText() const {
     if (!profile_) {
-        return QStringLiteral("Not calibrated: nominal sensor layout");
+        return tr("Not calibrated: nominal sensor layout");
     }
-    return QStringLiteral("Calibration profile %1 (%2), ±%3 mm added")
+    return tr("Calibration profile %1 (%2), ±%3 mm added")
         .arg(profile_->id)
         .arg(q(profile_->created_at.substr(0, 10)))
         .arg(profile_->model_sigma_mm, 0, 'f', 2);
@@ -239,15 +248,15 @@ bool StationController::startSession(qint64 athlete_id, const QString& kind,
     clearError();
     if (session_ && (session_->state == session::SessionState::Running ||
                      session_->state == session::SessionState::Paused)) {
-        return fail(QStringLiteral("a session is already in progress"));
+        return fail(tr("a session is already in progress"));
     }
     if (!targetOnline()) {
-        return fail(QStringLiteral("connect to a target first; its type decides whether the "
+        return fail(tr("connect to a target first; its type decides whether the "
                                    "session records real or simulated shots"));
     }
     const auto parsed_kind = session::session_kind_from_string(kind.toStdString());
     if (!parsed_kind) {
-        return fail(QStringLiteral("unknown session kind %1").arg(kind));
+        return fail(tr("unknown session kind %1").arg(kind));
     }
     session::NewSession n;
     n.athlete_id = athlete_id;
@@ -272,17 +281,17 @@ bool StationController::startQualification(qint64 entry_id) {
     clearError();
     if (session_ && (session_->state == session::SessionState::Running ||
                      session_->state == session::SessionState::Paused)) {
-        return fail(QStringLiteral("a session is already in progress"));
+        return fail(tr("a session is already in progress"));
     }
     if (!targetOnline()) {
-        return fail(QStringLiteral("connect to a target first"));
+        return fail(tr("connect to a target first"));
     }
     std::int64_t id = 0;
     try {
         const session::EntryInfo entry = session::get_entry(*db_, entry_id);
         const core::DataSource target_source = pipeline::data_source_for(hello_->kind);
         if (entry.data_source != target_source) {
-            return fail(QStringLiteral("this competition records %1 shots but the target "
+            return fail(tr("this competition records %1 shots but the target "
                                        "delivers %2 shots")
                             .arg(QString::fromUtf8(core::to_string(entry.data_source).data()),
                                  QString::fromUtf8(core::to_string(target_source).data())));
@@ -299,19 +308,19 @@ bool StationController::startPreparedSession(qint64 session_id) {
     clearError();
     if (session_ && (session_->state == session::SessionState::Running ||
                      session_->state == session::SessionState::Paused)) {
-        return fail(QStringLiteral("a session is already in progress"));
+        return fail(tr("a session is already in progress"));
     }
     if (!targetOnline()) {
-        return fail(QStringLiteral("connect to a target first"));
+        return fail(tr("connect to a target first"));
     }
     try {
         const session::SessionInfo info = session::get_session(*db_, session_id);
         if (info.state != session::SessionState::Preparation) {
-            return fail(QStringLiteral("this session has already started"));
+            return fail(tr("this session has already started"));
         }
         const core::DataSource target_source = pipeline::data_source_for(hello_->kind);
         if (info.data_source != target_source) {
-            return fail(QStringLiteral("this session records %1 shots but the target "
+            return fail(tr("this session records %1 shots but the target "
                                        "delivers %2 shots")
                             .arg(QString::fromUtf8(core::to_string(info.data_source).data()),
                                  QString::fromUtf8(core::to_string(target_source).data())));
@@ -332,7 +341,7 @@ bool StationController::beginSession(std::int64_t id) {
         if (bound) {
             profile = calibration::find_profile(*db_, *bound);
             if (!profile || !device || profile->device_id != *device) {
-                return fail(QStringLiteral("this session was prepared with the calibration "
+                return fail(tr("this session was prepared with the calibration "
                                            "of another target"));
             }
         } else if (device) {
@@ -378,7 +387,7 @@ bool StationController::beginSession(std::int64_t id) {
 bool StationController::applyEvent(session::SessionEvent event, const QString& reason) {
     clearError();
     if (!session_) {
-        return fail(QStringLiteral("no session"));
+        return fail(tr("no session"));
     }
     try {
         session_ = session::apply_event(*db_, session_->id, event, options_.actor.toStdString(),
@@ -406,10 +415,10 @@ bool StationController::abortSession(const QString& reason) {
 bool StationController::setSighterMode(bool sighters) {
     clearError();
     if (!session_ || !station_) {
-        return fail(QStringLiteral("no session"));
+        return fail(tr("no session"));
     }
     if (sighters && !session::sighters_allowed(*db_, session_->id)) {
-        return fail(QStringLiteral("sighting shots are no longer allowed in this session"));
+        return fail(tr("sighting shots are no longer allowed in this session"));
     }
     sighter_mode_ = sighters;
     station_->setSighter(sighters);
@@ -451,10 +460,10 @@ bool StationController::correctShot(int row, const QString& action, double x_mm,
                                     const QString& referee, const QString& reason) {
     clearError();
     if (!session_) {
-        return fail(QStringLiteral("no session"));
+        return fail(tr("no session"));
     }
     if (row < 0 || row >= shots_.rowCount()) {
-        return fail(QStringLiteral("choose a shot"));
+        return fail(tr("choose a shot"));
     }
     session::CorrectionRequest request;
     request.shot_id = shots_.items()[static_cast<std::size_t>(row)].shot_id;
@@ -467,7 +476,7 @@ bool StationController::correctShot(int row, const QString& action, double x_mm,
     } else if (action == QStringLiteral("ACCEPT")) {
         request.action = session::CorrectionAction::Accept;
     } else {
-        return fail(QStringLiteral("unknown correction %1").arg(action));
+        return fail(tr("unknown correction %1").arg(action));
     }
     request.operator_name = referee.trimmed().toStdString();
     request.reason = reason.trimmed().toStdString();
@@ -507,7 +516,7 @@ QVariantList StationController::correctionHistory(int row) const {
 QString StationController::exportSessionReport(const QString& format) {
     clearError();
     if (!session_ || !target_) {
-        fail(QStringLiteral("no session to report"));
+        fail(tr("no session to report"));
         return {};
     }
     QString error;

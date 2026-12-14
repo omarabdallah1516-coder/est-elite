@@ -21,9 +21,9 @@ What stands between this release and official use, most important first:
    files, and a full day of range use are still to be done by a person.
 5. **Range network must be isolated**: the target link has no encryption or
    authentication.
-6. Missing features: Arabic UI, team events, application accounts and roles, remembered
-   station setup, save dialog for reports, cross-session analytics, calibration from
-   inside the app.
+6. Missing features: team events, application accounts and roles, remembered station
+   setup, save dialog for reports, cross-session analytics, calibration from inside the
+   app, Arabic reports.
 
 ## Not yet verified on real hardware
 
@@ -79,7 +79,20 @@ What stands between this release and official use, most important first:
   need their nominal layout added before they can be calibrated.
 - The operator recorded in the audit log is the operating-system user name; there are
   no application accounts or roles yet.
-- The UI is in English only for now; Arabic and right-to-left layout are planned.
+
+## Interface language (Phase 10a)
+
+- The window is available in English and Arabic (right to left). The Arabic texts were
+  written during development and have not yet been reviewed by an Arabic-speaking range
+  officer or referee; terms such as relay (الدفعة), firing point (موقع الرماية) and inner
+  ten (العشرة الداخلية) should be checked against the terms the national federation uses.
+- Messages that come from deeper layers (database, protocol, report writers, the reasons
+  stored with a shot) stay in English, also in the Arabic window. Messages from the
+  window and its controllers are translated.
+- Reports (PDF, Excel, CSV) are in English only.
+- Scores and numbers use Western digits in both languages.
+- A test fails if any text marked for translation has no Arabic entry, if an entry is no
+  longer used, or if its `%1` placeholders differ.
 
 ## Localization
 

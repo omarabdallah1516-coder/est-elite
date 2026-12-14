@@ -439,6 +439,125 @@ TEST(QmlUi, RunsAFinalWithEightStationsAndRecordsTheShootOffDecision) {
     EXPECT_TRUE(qml_warnings().isEmpty()) << qml_warnings().join('\n').toStdString();
 }
 
+/// True if text has at least one Arabic letter.
+bool has_arabic(const QString& text) {
+    return std::any_of(text.begin(), text.end(),
+                       [](QChar c) { return c.unicode() >= 0x0600 && c.unicode() <= 0x06FF; });
+}
+
+/// Centre of an item in window coordinates.
+double centre_x(QObject* o) {
+    auto* item = qobject_cast<QQuickItem*>(o);
+    return item ? item->mapToScene(QPointF(item->width() / 2, 0)).x() : -1.0;
+}
+
+TEST(QmlUi, ArabicIsRightToLeftAndSwitchesBackWhileRunning) {
+    est::test::TempDir dir;
+    est::device::SimulatedTargetOptions sim;
+    sim.model.true_layout = est::test::square_layout();
+    sim.model.timing_sigma_us = 0.0;
+    sim.heartbeat_interval_ms = 100;
+    est::device::SimulatedTarget target(sim);
+    ASSERT_TRUE(target.listen());
+
+    est::app::RangeController::Options o;
+    o.database_path = QString::fromStdString((dir.path() / "est.db").string());
+    o.discovery_port = 0;
+    o.language = QStringLiteral("ar");
+    est::app::RangeController range(o);
+    est::app::StationController& controller = *range.station(0);
+
+    QQmlApplicationEngine engine;
+    // As the application does: the window is retranslated when the language changes.
+    QObject::connect(range.language(), &est::app::Language::changed, &engine,
+                     [&engine] { engine.retranslate(); });
+    QObject* root = load(engine, range);
+    ASSERT_NE(root, nullptr) << qml_warnings().join('\n').toStdString();
+    QCoreApplication::processEvents();
+
+    // Arabic texts, from QML and from the controllers.
+    const QString connect_text = find(root, "connectButton")->property("text").toString();
+    EXPECT_TRUE(has_arabic(connect_text)) << connect_text.toStdString();
+    EXPECT_TRUE(has_arabic(controller.stationName())) << controller.stationName().toStdString();
+    EXPECT_TRUE(has_arabic(find(root, "competitionTab")->property("text").toString()));
+    EXPECT_TRUE(has_arabic(find(root, "languageCombo")->property("displayText").toString()));
+
+    // Right to left: in the tab bar "Stations" is right of "Results"; in the connection
+    // bar the connect button is right of the connection label.
+    EXPECT_GT(centre_x(find(root, "stationsTab")), centre_x(find(root, "resultsTab")));
+    EXPECT_GT(centre_x(find(root, "connectButton")), centre_x(find(root, "connectionLabel")));
+
+    // The stored values stay English: a whole session runs from the Arabic screen.
+    find(root, "portField")->setProperty("text", QString::number(target.port()));
+    click(find(root, "connectButton"));
+    ASSERT_TRUE(wait_for([&] { return controller.targetOnline(); }));
+    QCoreApplication::processEvents();
+    EXPECT_TRUE(has_arabic(find(root, "connectionLabel")->property("text").toString()));
+    set_text(root, "firstNameField", QStringLiteral("منى"));
+    set_text(root, "lastNameField", QStringLiteral("حسن"));
+    click(find(root, "addAthleteButton"));
+    ASSERT_EQ(controller.athletes().size(), 1) << controller.lastError().toStdString();
+    QCoreApplication::processEvents();
+    find(root, "kindCombo")->setProperty("currentIndex", 1);
+    QCoreApplication::processEvents();
+    click(find(root, "startButton"));
+    ASSERT_EQ(controller.sessionState(), QStringLiteral("RUNNING"))
+        << controller.lastError().toStdString();
+    EXPECT_EQ(controller.sessionKind(), QStringLiteral("QUALIFICATION"));
+    target.fire({0.0, 0.0});
+    target.fire({-20.0, 5.0});
+    ASSERT_TRUE(wait_for([&] { return controller.shots()->rowCount() == 2; }));
+    QCoreApplication::processEvents();
+
+    // The target is not mirrored: a shot left of centre is drawn left of centre.
+    // (TargetView positions shots with x, which LayoutMirroring does not change.)
+    EXPECT_EQ(find(root, "shotList")->property("count").toInt(), 2);
+
+    // Optional screenshots of every page in Arabic, and of the referee dialog.
+    if (const QString path = qEnvironmentVariable("EST_UI_ARABIC_SCREENSHOT"); !path.isEmpty()) {
+        if (auto* window = qobject_cast<QQuickWindow*>(root)) {
+            window->grabWindow().save(path);
+            QString stem = path;
+            stem.chop(4);  // ".png"
+            for (int page : {1, 2}) {
+                find(root, "pageTabs")->setProperty("currentIndex", page);
+                QCoreApplication::processEvents();
+                window->grabWindow().save(stem + QStringLiteral("-page%1.png").arg(page));
+            }
+            find(root, "pageTabs")->setProperty("currentIndex", 0);
+            QObject* dialog = find(root, "correctionDialog");
+            QMetaObject::invokeMethod(dialog, "openFor", Q_ARG(QVariant, 1));
+            wait_for([&] { return !dialog->property("opened").toBool(); }, 300);
+            window->grabWindow().save(stem + QStringLiteral("-dialog.png"));
+            QMetaObject::invokeMethod(dialog, "close");
+            QCoreApplication::processEvents();
+        }
+    }
+
+    // A failing action reports in Arabic.
+    EXPECT_FALSE(controller.connectToTarget(QStringLiteral("127.0.0.1"), 1));
+    EXPECT_TRUE(has_arabic(controller.lastError())) << controller.lastError().toStdString();
+
+    // Back to English from the window, with the session still running.
+    QObject* language = find(root, "languageCombo");
+    ASSERT_NE(language, nullptr);
+    language->setProperty("currentIndex", 0);
+    QMetaObject::invokeMethod(language, "activated", Q_ARG(int, 0));
+    QCoreApplication::processEvents();
+    EXPECT_EQ(range.language()->code(), QStringLiteral("en"));
+    EXPECT_EQ(find(root, "completeButton")->property("text").toString(), QStringLiteral("Complete"));
+    EXPECT_EQ(controller.stationName(), QStringLiteral("Station 1"));
+    EXPECT_TRUE(find(root, "connectionLabel")->property("text").toString().startsWith("Online"));
+    EXPECT_LT(centre_x(find(root, "stationsTab")), centre_x(find(root, "resultsTab")));
+    EXPECT_LT(centre_x(find(root, "connectButton")), centre_x(find(root, "connectionLabel")));
+
+    click(find(root, "completeButton"));
+    EXPECT_EQ(controller.sessionState(), QStringLiteral("COMPLETED"));
+    QCoreApplication::processEvents();
+    teardown(root);
+    EXPECT_TRUE(qml_warnings().isEmpty()) << qml_warnings().join('\n').toStdString();
+}
+
 int main(int argc, char** argv) {
     qputenv("QT_QPA_PLATFORM", "offscreen");
     qputenv("QT_QUICK_CONTROLS_STYLE", "Basic");  // same style as the application

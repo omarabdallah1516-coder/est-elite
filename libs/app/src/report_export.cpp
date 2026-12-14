@@ -1,5 +1,6 @@
 #include "report_export.hpp"
 
+#include <QCoreApplication>
 #include <QDateTime>
 #include <QDir>
 #include <QSaveFile>
@@ -25,7 +26,7 @@ QString safe(const QString& text) {
 bool write_file(const QString& path, const QByteArray& data, QString* error) {
     QSaveFile file(path);  // atomic: no half-written report on failure
     if (!file.open(QIODevice::WriteOnly) || file.write(data) != data.size() || !file.commit()) {
-        *error = QStringLiteral("cannot write %1: %2").arg(path, file.errorString());
+        *error = QCoreApplication::translate("Report", "cannot write %1: %2").arg(path, file.errorString());
         return false;
     }
     return true;
@@ -38,7 +39,7 @@ QString export_report(const QString& directory, const QString& stem, const QStri
                       const std::function<bool(const QString&, QString*)>& write_pdf,
                       QString* error) {
     if (directory.isEmpty() || !QDir().mkpath(directory)) {
-        *error = QStringLiteral("cannot create the reports folder %1").arg(directory);
+        *error = QCoreApplication::translate("Report", "cannot create the reports folder %1").arg(directory);
         return {};
     }
     const QString base =
@@ -79,7 +80,7 @@ QString export_report(const QString& directory, const QString& stem, const QStri
         *error = QString::fromUtf8(e.what());
         return {};
     }
-    *error = QStringLiteral("unknown report format %1 (PDF, XLSX or CSV)").arg(format);
+    *error = QCoreApplication::translate("Report", "unknown report format %1 (PDF, XLSX or CSV)").arg(format);
     return {};
 }
 

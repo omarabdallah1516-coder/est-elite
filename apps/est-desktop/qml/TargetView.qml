@@ -1,9 +1,12 @@
 import QtQuick
 
 // Draws the scoring target from the session's rule set and every located shot.
-// Coordinates are millimetres from the centre, +y up.
+// Coordinates are millimetres from the centre, +y up. Never mirrored in a right-to-left
+// language: left and right on the target are physical directions.
 Item {
     id: root
+    LayoutMirroring.enabled: false
+    LayoutMirroring.childrenInherit: true
     property var rings: []            // outer diameters, largest first
     property real blackDiameter: 0
     property real innerTenDiameter: 0

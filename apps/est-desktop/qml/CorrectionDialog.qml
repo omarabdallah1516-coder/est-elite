@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Terms.js" as Terms
 
 // Referee decision on one shot. Every decision is stored as a new correction with the
 // referee's name and reason; the shot record itself never changes.
@@ -10,12 +11,21 @@ Dialog {
     required property var controller
     property int row: -1
     property var history: []
+    property bool rtl: false
 
-    title: "Referee decision"
+    title: qsTr("Referee decision")
     modal: true
     anchors.centerIn: Overlay.overlay
     width: 460
-    standardButtons: Dialog.Cancel
+    // Not standardButtons: their texts come from Qt's own translations, which are not
+    // installed; this button is translated with the rest of the window.
+    footer: DialogButtonBox {
+        Button {
+            objectName: "cancelCorrectionButton"
+            text: qsTr("Cancel")
+            DialogButtonBox.buttonRole: DialogButtonBox.RejectRole
+        }
+    }
 
     function openFor(r) {
         row = r
@@ -30,8 +40,10 @@ Dialog {
     ColumnLayout {
         anchors.fill: parent
         spacing: 8
+        LayoutMirroring.enabled: dialog.rtl
+        LayoutMirroring.childrenInherit: true
         RowLayout {
-            Label { text: "Decision" }
+            Label { text: qsTr("Decision") }
             ComboBox {
                 id: actionBox
                 objectName: "correctionActionCombo"
@@ -39,9 +51,9 @@ Dialog {
                 textRole: "label"
                 valueRole: "action"
                 model: [
-                    { action: "ACCEPT", label: "Accept at the measured position" },
-                    { action: "RESCORE", label: "Rescore at a position measured by the referee" },
-                    { action: "INVALID", label: "Shot does not count" }
+                    { action: "ACCEPT", label: qsTr("Accept at the measured position") },
+                    { action: "RESCORE", label: qsTr("Rescore at a position measured by the referee") },
+                    { action: "INVALID", label: qsTr("Shot does not count") }
                 ]
             }
         }
@@ -54,12 +66,12 @@ Dialog {
             TextField { id: yField; objectName: "correctionY"; text: "0"; Layout.preferredWidth: 80
                         validator: DoubleValidator { bottom: -200; top: 200 } }
         }
-        TextField { id: refereeField; objectName: "refereeField"; placeholderText: "Referee"; Layout.fillWidth: true }
-        TextField { id: reasonField; objectName: "reasonField"; placeholderText: "Reason"; Layout.fillWidth: true }
+        TextField { id: refereeField; objectName: "refereeField"; placeholderText: qsTr("Referee"); Layout.fillWidth: true }
+        TextField { id: reasonField; objectName: "reasonField"; placeholderText: qsTr("Reason"); Layout.fillWidth: true }
         Label { id: errorText; color: "#721c24"; visible: text !== ""; wrapMode: Text.Wrap; Layout.fillWidth: true }
         Button {
             objectName: "applyCorrectionButton"
-            text: "Record decision"
+            text: qsTr("Record decision")
             Layout.fillWidth: true
             enabled: refereeField.text.trim() !== "" && reasonField.text.trim() !== ""
             onClicked: {
@@ -72,14 +84,14 @@ Dialog {
                 }
             }
         }
-        Label { text: "History"; font.bold: true; visible: dialog.history.length > 0 }
+        Label { text: qsTr("History"); font.bold: true; visible: dialog.history.length > 0 }
         Repeater {
             model: dialog.history
             delegate: Label {
                 required property var modelData
                 Layout.fillWidth: true
                 wrapMode: Text.Wrap
-                text: modelData.at + " · " + modelData.referee + " · " + modelData.status
+                text: modelData.at + " · " + modelData.referee + " · " + Terms.shotStatus(modelData.status)
                       + " " + modelData.score + " · " + modelData.reason
             }
         }

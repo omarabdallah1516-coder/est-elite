@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Terms.js" as Terms
 
 // One shooting station: its target connection, session controls, target view, shot
 // list and referee corrections.
@@ -9,6 +10,7 @@ Item {
     objectName: "stationPanel"
     required property var controller
     property var competition: null   // CompetitionController, for qualification starts
+    property bool rtl: false          // right-to-left language (for the correction dialog)
 
     readonly property bool inSession: controller.sessionState === "RUNNING"
                                       || controller.sessionState === "PAUSED"
@@ -26,8 +28,8 @@ Item {
                 RowLayout {
                     anchors.fill: parent
                     spacing: 8
-                    Label { text: controller.stationName; leftPadding: 8; font.bold: true }
-                    Label { text: "Target" }
+                    Label { text: controller.stationName; leftPadding: 8; rightPadding: 8; font.bold: true }
+                    Label { text: qsTr("Target") }
                     ComboBox {
                         id: discovered
                         objectName: "discoveredCombo"
@@ -35,7 +37,7 @@ Item {
                         enabled: !panel.inSession && count > 0
                         model: controller.discoveredTargets
                         textRole: "deviceId"
-                        displayText: count > 0 ? currentText : "No targets found"
+                        displayText: count > 0 ? currentText : qsTr("No targets found")
                         onActivated: (i) => {
                             const t = controller.discoveredTargets[i]
                             hostField.text = t.host
@@ -48,7 +50,7 @@ Item {
                         text: "127.0.0.1"
                         enabled: !panel.inSession
                         Layout.preferredWidth: 160
-                        placeholderText: "address"
+                        placeholderText: qsTr("address")
                     }
                     TextField {
                         id: portField
@@ -60,7 +62,7 @@ Item {
                     }
                     Button {
                         objectName: "connectButton"
-                        text: controller.connectionState === "Disconnected" ? "Connect" : "Disconnect"
+                        text: controller.connectionState === "Disconnected" ? qsTr("Connect") : qsTr("Disconnect")
                         enabled: !panel.inSession
                         onClicked: controller.connectionState === "Disconnected"
                                    ? controller.connectToTarget(hostField.text, parseInt(portField.text))
@@ -68,7 +70,7 @@ Item {
                     }
                     Label {
                         objectName: "connectionLabel"
-                        text: controller.connectionState
+                        text: Terms.connection(controller.connectionState)
                               + (controller.deviceName ? " · " + controller.deviceName : "")
                         color: controller.targetOnline ? "#2aa84a" : "#c77700"
                         font.bold: true
@@ -84,7 +86,7 @@ Item {
                 implicitHeight: 28
                 Label {
                     anchors.centerIn: parent
-                    text: "SIMULATION — shots come from the simulator, not a real target"
+                    text: qsTr("SIMULATION — shots come from the simulator, not a real target")
                     font.bold: true
                 }
             }
@@ -95,7 +97,7 @@ Item {
                 implicitHeight: 24
                 Label {
                     anchors.centerIn: parent
-                    text: "Rule set not yet verified against the current ISSF edition — not for official results"
+                    text: qsTr("Rule set not yet verified against the current ISSF edition — not for official results")
                 }
             }
             Rectangle {
@@ -105,7 +107,7 @@ Item {
                 implicitHeight: 24
                 Label {
                     anchors.centerIn: parent
-                    text: "Sensor layout not calibrated — positions use the nominal sensor square"
+                    text: qsTr("Sensor layout not calibrated — positions use the nominal sensor square")
                 }
             }
             Label {
@@ -154,13 +156,13 @@ Item {
 
                 // Session setup
                 GroupBox {
-                    title: "New session"
+                    title: qsTr("New session")
                     Layout.fillWidth: true
                     visible: !panel.inSession
                     ColumnLayout {
                         anchors.fill: parent
                         RowLayout {
-                            Label { text: "Athlete" }
+                            Label { text: qsTr("Athlete") }
                             ComboBox {
                                 id: athleteBox
                                 objectName: "athleteCombo"
@@ -171,12 +173,12 @@ Item {
                             }
                         }
                         RowLayout {
-                            TextField { id: firstName; objectName: "firstNameField"; placeholderText: "First name"; Layout.fillWidth: true }
-                            TextField { id: lastName; objectName: "lastNameField"; placeholderText: "Last name"; Layout.fillWidth: true }
-                            TextField { id: athleteCode; placeholderText: "Code"; Layout.preferredWidth: 80 }
+                            TextField { id: firstName; objectName: "firstNameField"; placeholderText: qsTr("First name"); Layout.fillWidth: true }
+                            TextField { id: lastName; objectName: "lastNameField"; placeholderText: qsTr("Last name"); Layout.fillWidth: true }
+                            TextField { id: athleteCode; placeholderText: qsTr("Code"); Layout.preferredWidth: 80 }
                             Button {
                                 objectName: "addAthleteButton"
-                                text: "Add"
+                                text: qsTr("Add")
                                 onClicked: {
                                     const id = controller.createAthlete(firstName.text, lastName.text, athleteCode.text)
                                     if (id > 0) {
@@ -187,13 +189,16 @@ Item {
                             }
                         }
                         RowLayout {
-                            Label { text: "Type" }
+                            Label { text: qsTr("Type") }
                             ComboBox {
                                 id: kindBox
                                 objectName: "kindCombo"
-                                model: ["TRAINING", "QUALIFICATION", "FINAL", "CUSTOM"]
+                                textRole: "label"
+                                valueRole: "kind"
+                                model: ["TRAINING", "QUALIFICATION", "FINAL", "CUSTOM"].map(
+                                           k => ({ kind: k, label: Terms.sessionKind(k) }))
                             }
-                            Label { text: "Rules" }
+                            Label { text: qsTr("Rules") }
                             ComboBox {
                                 id: ruleBox
                                 objectName: "ruleCombo"
@@ -203,25 +208,25 @@ Item {
                             }
                         }
                         RowLayout {
-                            Label { text: "Planned match shots (0 = open)" }
+                            Label { text: qsTr("Planned match shots (0 = open)") }
                             SpinBox { id: plannedBox; from: 0; to: 200; value: 60; editable: true }
                         }
                         Button {
                             objectName: "startButton"
-                            text: "Start session"
+                            text: qsTr("Start session")
                             Layout.fillWidth: true
                             enabled: controller.targetOnline && athleteBox.currentIndex >= 0
                                      && ruleBox.currentIndex >= 0
                             onClicked: {
                                 const r = controller.ruleSets[ruleBox.currentIndex]
-                                controller.startSession(athleteBox.currentValue, kindBox.currentText,
+                                controller.startSession(athleteBox.currentValue, kindBox.currentValue,
                                                         r.code, r.version, plannedBox.value)
                             }
                         }
                         // Competition: a finalist's final on this target
                         RowLayout {
                             visible: panel.competition !== null && panel.competition.hasFinal
-                            Label { text: "Final" }
+                            Label { text: qsTr("Final") }
                             ComboBox {
                                 id: finalistBox
                                 objectName: "finalistCombo"
@@ -230,12 +235,12 @@ Item {
                                            f => f.state === "PREPARATION") : []
                                 textRole: "name"
                                 displayText: currentIndex >= 0
-                                             ? "Position " + model[currentIndex].startPosition + " · " + currentText
-                                             : "No finalists waiting"
+                                             ? qsTr("Position %1").arg(model[currentIndex].startPosition) + " · " + currentText
+                                             : qsTr("No finalists waiting")
                             }
                             Button {
                                 objectName: "startFinalButton"
-                                text: "Start"
+                                text: qsTr("Start")
                                 enabled: controller.targetOnline && finalistBox.count > 0
                                 onClicked: controller.startPreparedSession(finalistBox.model[finalistBox.currentIndex].sessionId)
                             }
@@ -243,7 +248,7 @@ Item {
                         // Competition: the entry's qualification on this target
                         RowLayout {
                             visible: panel.competition !== null && panel.competition.currentId > 0
-                            Label { text: "Qualification" }
+                            Label { text: qsTr("Qualification") }
                             ComboBox {
                                 id: entryBox
                                 objectName: "entryCombo"
@@ -252,12 +257,13 @@ Item {
                                            e => e.state === "" || e.state === "ABORTED") : []
                                 textRole: "name"
                                 displayText: currentIndex >= 0
-                                             ? "R" + model[currentIndex].relay + " FP" + model[currentIndex].firingPoint + " · " + currentText
-                                             : "No entries waiting"
+                                             ? qsTr("Relay %1, firing point %2").arg(model[currentIndex].relay)
+                                                   .arg(model[currentIndex].firingPoint) + " · " + currentText
+                                             : qsTr("No entries waiting")
                             }
                             Button {
                                 objectName: "startQualificationButton"
-                                text: "Start"
+                                text: qsTr("Start")
                                 enabled: controller.targetOnline && entryBox.count > 0
                                 onClicked: controller.startQualification(entryBox.model[entryBox.currentIndex].entryId)
                             }
@@ -267,7 +273,8 @@ Item {
 
                 // Running session
                 GroupBox {
-                    title: "Session " + controller.sessionId + " · " + controller.sessionKind + " · " + controller.sessionState
+                    title: qsTr("Session %1").arg(controller.sessionId) + " · " + Terms.sessionKind(controller.sessionKind)
+                       + " · " + Terms.sessionState(controller.sessionState)
                        + (controller.athleteName ? " · " + controller.athleteName : "")
                     Layout.fillWidth: true
                     visible: controller.sessionState !== "NONE"
@@ -277,19 +284,19 @@ Item {
                             visible: panel.inSession
                             Button {
                                 objectName: "pauseButton"
-                                text: controller.sessionState === "PAUSED" ? "Resume" : "Pause"
+                                text: controller.sessionState === "PAUSED" ? qsTr("Resume") : qsTr("Pause")
                                 onClicked: controller.sessionState === "PAUSED"
                                            ? controller.resumeSession() : controller.pauseSession()
                             }
                             Button {
                                 objectName: "completeButton"
-                                text: "Complete"
+                                text: qsTr("Complete")
                                 onClicked: controller.completeSession()
                             }
-                            TextField { id: abortReason; placeholderText: "Abort reason"; Layout.fillWidth: true }
+                            TextField { id: abortReason; placeholderText: qsTr("Abort reason"); Layout.fillWidth: true }
                             Button {
                                 objectName: "abortButton"
-                                text: "Abort"
+                                text: qsTr("Abort")
                                 enabled: abortReason.text.trim().length > 0
                                 onClicked: if (controller.abortSession(abortReason.text)) abortReason.text = ""
                             }
@@ -297,7 +304,7 @@ Item {
                         Switch {
                             objectName: "sighterSwitch"
                             visible: panel.inSession
-                            text: controller.sighterMode ? "Sighting shots" : "Match shots"
+                            text: controller.sighterMode ? qsTr("Sighting shots") : qsTr("Match shots")
                             checked: controller.sighterMode
                             enabled: controller.sighterMode || controller.sightersAllowed
                             onToggled: if (!controller.setSighterMode(checked)) checked = controller.sighterMode
@@ -310,12 +317,20 @@ Item {
                                 font.bold: true
                             }
                             ColumnLayout {
-                                Label { text: controller.scoredShots + (controller.plannedShots > 0 ? " / " + controller.plannedShots : "") + " shots" }
-                                Label { text: controller.integerTotal + " (integer) · " + controller.innerTens + " inner tens" }
+                                Label {
+                                    text: controller.plannedShots > 0
+                                          ? qsTr("%1 / %2 shots").arg(controller.scoredShots).arg(controller.plannedShots)
+                                          : qsTr("%1 shots").arg(controller.scoredShots)
+                                }
+                                Label {
+                                    text: qsTr("%1 (integer) · %2 inner tens").arg(controller.integerTotal)
+                                                                              .arg(controller.innerTens)
+                                }
                                 Label {
                                     visible: controller.invalidShots > 0 || controller.boundaryUncertain > 0
                                     color: "#c77700"
-                                    text: controller.invalidShots + " invalid · " + controller.boundaryUncertain + " near a line"
+                                    text: qsTr("%1 invalid · %2 near a line").arg(controller.invalidShots)
+                                                                             .arg(controller.boundaryUncertain)
                                 }
                             }
                         }
@@ -326,19 +341,19 @@ Item {
                                 model: controller.seriesTotals
                                 delegate: Label {
                                     required property var modelData
-                                    text: "S" + modelData.series + ": " + modelData.total
+                                    text: qsTr("Series %1: %2").arg(modelData.series).arg(modelData.total)
                                     padding: 4
                                     background: Rectangle { color: "#eee"; radius: 3 }
                                 }
                             }
                         }
                         RowLayout {
-                            Label { text: "Report" }
+                            Label { text: qsTr("Report") }
                             Button { objectName: "exportPdfButton"; text: "PDF"; onClicked: controller.exportSessionReport("PDF") }
                             Button { objectName: "exportXlsxButton"; text: "Excel"; onClicked: controller.exportSessionReport("XLSX") }
                             Button { objectName: "exportCsvButton"; text: "CSV"; onClicked: controller.exportSessionReport("CSV") }
                             Button {
-                                text: "Open folder"
+                                text: qsTr("Open folder")
                                 visible: controller.lastExport !== ""
                                 onClicked: Qt.openUrlExternally(controller.reportsFolderUrl)
                             }
@@ -347,7 +362,7 @@ Item {
                             objectName: "lastExportLabel"
                             Layout.fillWidth: true
                             visible: controller.lastExport !== ""
-                            text: "Saved: " + controller.lastExport
+                            text: qsTr("Saved: %1").arg(controller.lastExport)
                             elide: Text.ElideMiddle
                             color: "#2a6a2a"
                         }
@@ -373,9 +388,9 @@ Item {
                         required property int corrections
                         required property int index
                         width: ListView.view.width
-                        text: (sighter ? "S" : "") + number + "   " + scoreText + (innerTen ? " *" : "")
-                              + (status !== "VALID" ? "   [" + status + (reason ? ": " + reason : "") + "]" : "")
-                              + (corrections > 0 ? "   (referee)" : "")
+                        text: (sighter ? qsTr("S") : "") + number + "   " + scoreText + (innerTen ? " *" : "")
+                              + (status !== "VALID" ? "   [" + Terms.shotStatus(status) + (reason ? ": " + reason : "") + "]" : "")
+                              + (corrections > 0 ? "   " + qsTr("(referee)") : "")
                         font.bold: status === "VALID"
                         onClicked: correctionDialog.openFor(index)
                     }
@@ -395,5 +410,6 @@ Item {
     CorrectionDialog {
         id: correctionDialog
         controller: panel.controller
+        rtl: panel.rtl
     }
 }

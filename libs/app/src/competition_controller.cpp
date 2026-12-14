@@ -55,7 +55,7 @@ qint64 CompetitionController::createCompetition(const QString& name, const QStri
     const auto source = core::data_source_from_string(data_source.toStdString());
     if (!source || (*source != core::DataSource::RealHardware &&
                     *source != core::DataSource::Simulation)) {
-        fail(QStringLiteral("choose REAL_HARDWARE or SIMULATION"));
+        fail(tr("choose REAL_HARDWARE or SIMULATION"));
         return 0;
     }
     session::NewCompetition n;
@@ -87,7 +87,7 @@ bool CompetitionController::selectCompetition(qint64 id) {
             return true;
         }
     }
-    return fail(QStringLiteral("competition %1 does not exist").arg(id));
+    return fail(tr("competition %1 does not exist").arg(id));
 }
 
 qint64 CompetitionController::createAthlete(const QString& first_name, const QString& last_name,
@@ -113,7 +113,7 @@ qint64 CompetitionController::addEntry(qint64 athlete_id, int relay, int firing_
                                        const QString& bib) {
     clearError();
     if (current_ == 0) {
-        fail(QStringLiteral("create or choose a competition first"));
+        fail(tr("create or choose a competition first"));
         return 0;
     }
     try {
@@ -185,7 +185,7 @@ void CompetitionController::refreshFinal() {
                     series.push_back(QString::number(n));
                 }
                 final_format_text_ =
-                    QStringLiteral("%1 finalists · series of %2 shots (%3 s) · then single "
+                    tr("%1 finalists · series of %2 shots (%3 s) · then single "
                                    "shots (%4 s) · eliminations from shot %5, every %6 shots · "
                                    "%7 shots")
                         .arg(st.format.finalists)
@@ -231,7 +231,7 @@ void CompetitionController::refreshFinal() {
 bool CompetitionController::createFinal() {
     clearError();
     if (current_ == 0) {
-        return fail(QStringLiteral("create or choose a competition first"));
+        return fail(tr("create or choose a competition first"));
     }
     try {
         (void)session::create_final(*db_, current_, actor_.toStdString());
@@ -246,7 +246,7 @@ bool CompetitionController::recordFinalDecision(qint64 athlete_id, const QString
                                                 const QString& reason) {
     clearError();
     if (final_id_ == 0) {
-        return fail(QStringLiteral("this competition has no final"));
+        return fail(tr("this competition has no final"));
     }
     try {
         (void)session::record_final_decision(*db_, final_id_, final_stage_shot_, athlete_id,
@@ -262,7 +262,7 @@ bool CompetitionController::recordFinalDecision(qint64 athlete_id, const QString
 QString CompetitionController::exportResults(const QString& stage, const QString& format) {
     clearError();
     if (current_ == 0) {
-        fail(QStringLiteral("create or choose a competition first"));
+        fail(tr("create or choose a competition first"));
         return {};
     }
     QString error;
@@ -284,7 +284,7 @@ QString CompetitionController::exportResults(const QString& stage, const QString
             tables = {reports::header_table(r.header, {{"Competition", r.competition}}),
                       reports::final_table(r)};
         } else {
-            fail(QStringLiteral("unknown stage %1").arg(stage));
+            fail(tr("unknown stage %1").arg(stage));
             return {};
         }
         header.title += " - " + name;

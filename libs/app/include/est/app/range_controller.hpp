@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "est/app/competition_controller.hpp"
+#include "est/app/language.hpp"
 #include "est/app/station_controller.hpp"
 #include "est/device/discovery.hpp"
 
@@ -23,6 +24,7 @@ class RangeController : public QObject {
     Q_PROPERTY(est::app::CompetitionController* competition READ competition CONSTANT)
     Q_PROPERTY(QString lastError READ lastError NOTIFY lastErrorChanged)
     Q_PROPERTY(QString discoveryProblem READ discoveryProblem CONSTANT)
+    Q_PROPERTY(est::app::Language* language READ language CONSTANT)
 
 public:
     struct Options {
@@ -34,6 +36,7 @@ public:
         quint16 discovery_port = device::kDefaultDiscoveryPort;  ///< 0: no discovery
         int initial_stations = 1;
         QString reports_directory;  ///< empty: exports refused with a message
+        QString language = QStringLiteral("en");  ///< interface language, see Language
     };
 
     explicit RangeController(Options options, QObject* parent = nullptr);
@@ -51,6 +54,7 @@ public:
     [[nodiscard]] QString lastError() const { return last_error_; }
     [[nodiscard]] QString discoveryProblem() const { return discovery_problem_; }
     [[nodiscard]] data::Database& database() noexcept { return *db_; }
+    [[nodiscard]] Language* language() noexcept { return &language_; }
 
 signals:
     void stationsChanged();
@@ -59,7 +63,10 @@ signals:
 private:
     void propagateAthletes();
 
+    void retranslate();
+
     Options options_;
+    Language language_;
     std::shared_ptr<data::Database> db_;
     device::DiscoveryListener discovery_;
     std::unique_ptr<CompetitionController> competition_;

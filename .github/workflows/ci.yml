@@ -44,6 +44,7 @@ jobs:
         run: |
           cmake --install build --prefix "$RUNNER_TEMP/est-elite"
           QT_QPA_PLATFORM=offscreen timeout 120 "$RUNNER_TEMP/est-elite/bin/est-desktop" --smoke-test
+          QT_QPA_PLATFORM=offscreen timeout 120 "$RUNNER_TEMP/est-elite/bin/est-desktop" --smoke-test --language ar
           "$RUNNER_TEMP/est-elite/bin/est-calibrate" list --database "$RUNNER_TEMP/smoke.db"
 
   windows:
@@ -125,6 +126,10 @@ jobs:
           $null = $app.Handle  # keeps the exit code readable after WaitForExit
           if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'est-desktop --smoke-test did not finish in 2 minutes' }
           if ($app.ExitCode -ne 0) { throw "est-desktop --smoke-test exit code $($app.ExitCode)" }
+          $app = Start-Process (Join-Path $bin 'est-desktop.exe') -ArgumentList '--smoke-test', '--language', 'ar' -PassThru
+          $null = $app.Handle
+          if (-not $app.WaitForExit(120000)) { $app.Kill(); throw 'est-desktop --smoke-test --language ar did not finish in 2 minutes' }
+          if ($app.ExitCode -ne 0) { throw "est-desktop --smoke-test --language ar exit code $($app.ExitCode)" }
           & (Join-Path $bin 'est-calibrate.exe') list --database "${{ runner.temp }}\smoke.db"
           if ($LASTEXITCODE -ne 0) { throw "est-calibrate exit code $LASTEXITCODE" }
           & (Join-Path $bin 'est-validate.exe') study --shots 100 | Select-Object -First 3

@@ -23,6 +23,20 @@ Three tabs at the top:
 station with a session in progress cannot be removed. Stations are not remembered yet:
 add them again after restarting the app.
 
+### Language
+
+**Language** (top right in English, top left in Arabic) switches the window between
+English and Arabic (العربية) at once, even during a session. In Arabic the window reads
+right to left; the target drawing is never mirrored, because left and right on the
+target are real directions. The choice is remembered for the next start. To start in a
+given language once, run `est-desktop --language ar` (or `en`).
+
+Only the screen changes. Stored data stays the same in both languages: session states,
+shot statuses and the reasons stored with a shot (for example "95% uncertainty ... mm")
+are kept in English in the database and in reports, and appear in English in the shot
+list. Reports (PDF, Excel, CSV) are in English. Scores use Western digits (0-9) in both
+languages.
+
 ## 2. Connecting a target
 
 1. Power the target on the range network. Within a few seconds it appears in the
