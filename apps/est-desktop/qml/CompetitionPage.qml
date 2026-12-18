@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
+import "Terms.js" as Terms
 
 // Competitions and their start list (relay and firing point per athlete).
 Item {
@@ -26,12 +27,12 @@ Item {
         }
 
         GroupBox {
-            title: "New competition"
+            title: qsTr("New competition")
             Layout.fillWidth: true
             RowLayout {
                 anchors.fill: parent
-                TextField { id: compName; objectName: "competitionNameField"; placeholderText: "Name"; Layout.fillWidth: true }
-                TextField { id: compVenue; placeholderText: "Venue"; Layout.preferredWidth: 160 }
+                TextField { id: compName; objectName: "competitionNameField"; placeholderText: qsTr("Name"); Layout.fillWidth: true }
+                TextField { id: compVenue; placeholderText: qsTr("Venue"); Layout.preferredWidth: 160 }
                 ComboBox {
                     id: compRules
                     objectName: "competitionRuleCombo"
@@ -43,16 +44,18 @@ Item {
                     id: compSource
                     objectName: "competitionSourceCombo"
                     Layout.preferredWidth: 170
-                    model: ["REAL_HARDWARE", "SIMULATION"]
+                    textRole: "label"
+                    valueRole: "source"
+                    model: ["REAL_HARDWARE", "SIMULATION"].map(s => ({ source: s, label: Terms.dataSource(s) }))
                 }
                 Button {
                     objectName: "createCompetitionButton"
-                    text: "Create"
+                    text: qsTr("Create")
                     enabled: compName.text.trim() !== "" && compRules.currentIndex >= 0
                     onClicked: {
                         const r = page.competition.ruleSets[compRules.currentIndex]
                         if (page.competition.createCompetition(compName.text, compVenue.text, r.code,
-                                                               r.version, compSource.currentText) > 0) {
+                                                               r.version, compSource.currentValue) > 0) {
                             compName.text = ""; compVenue.text = ""
                         }
                     }
@@ -61,7 +64,7 @@ Item {
         }
 
         RowLayout {
-            Label { text: "Competition" }
+            Label { text: qsTr("Competition") }
             ComboBox {
                 id: compBox
                 objectName: "competitionCombo"
@@ -71,25 +74,25 @@ Item {
                 valueRole: "id"
                 currentIndex: indexOfValue(page.competition.currentId)
                 onActivated: page.competition.selectCompetition(currentValue)
-                displayText: count > 0 ? currentText : "No competitions yet"
+                displayText: count > 0 ? currentText : qsTr("No competitions yet")
             }
         }
         Label {
             visible: page.competition.currentId > 0
-            text: page.competition.currentRuleSet + " · " + page.competition.currentDataSource
-                  + (page.competition.currentVerified ? "" : " · rule set not yet verified")
+            text: page.competition.currentRuleSet + " · " + Terms.dataSource(page.competition.currentDataSource)
+                  + (page.competition.currentVerified ? "" : " · " + qsTr("rule set not yet verified"))
             color: page.competition.currentVerified ? "#333" : "#c77700"
         }
 
         GroupBox {
-            title: "Final"
+            title: qsTr("Final")
             Layout.fillWidth: true
             visible: page.competition.currentId > 0
             RowLayout {
                 anchors.fill: parent
                 Button {
                     objectName: "createFinalButton"
-                    text: "Create final from the qualification"
+                    text: qsTr("Create final from the qualification")
                     enabled: !page.competition.hasFinal
                     onClicked: page.competition.createFinal()
                 }
@@ -97,25 +100,25 @@ Item {
                     Layout.fillWidth: true
                     wrapMode: Text.Wrap
                     text: page.competition.hasFinal
-                          ? page.competition.finalFormatText + " · format not yet verified"
-                          : "Takes the top finalists once every qualification is completed"
+                          ? page.competition.finalFormatText + " · " + qsTr("format not yet verified")
+                          : qsTr("Takes the top finalists once every qualification is completed")
                 }
             }
         }
 
         GroupBox {
-            title: "Start list"
+            title: qsTr("Start list")
             Layout.fillWidth: true
             Layout.fillHeight: true
             enabled: page.competition.currentId > 0
             ColumnLayout {
                 anchors.fill: parent
                 RowLayout {
-                    TextField { id: firstName; objectName: "entryFirstName"; placeholderText: "First name"; Layout.fillWidth: true }
-                    TextField { id: lastName; objectName: "entryLastName"; placeholderText: "Last name"; Layout.fillWidth: true }
+                    TextField { id: firstName; objectName: "entryFirstName"; placeholderText: qsTr("First name"); Layout.fillWidth: true }
+                    TextField { id: lastName; objectName: "entryLastName"; placeholderText: qsTr("Last name"); Layout.fillWidth: true }
                     Button {
                         objectName: "entryNewAthleteButton"
-                        text: "New athlete"
+                        text: qsTr("New athlete")
                         enabled: firstName.text.trim() !== "" && lastName.text.trim() !== ""
                         onClicked: {
                             const id = page.competition.createAthlete(firstName.text, lastName.text, "")
@@ -135,14 +138,14 @@ Item {
                         textRole: "name"
                         valueRole: "id"
                     }
-                    Label { text: "Relay" }
+                    Label { text: qsTr("Relay") }
                     SpinBox { id: relayBox; objectName: "relaySpin"; from: 1; to: 20; value: 1 }
-                    Label { text: "Firing point" }
+                    Label { text: qsTr("Firing point") }
                     SpinBox { id: fpBox; objectName: "firingPointSpin"; from: 1; to: 200; value: 1 }
-                    TextField { id: bibField; placeholderText: "Bib"; Layout.preferredWidth: 70 }
+                    TextField { id: bibField; placeholderText: qsTr("Bib"); Layout.preferredWidth: 70 }
                     Button {
                         objectName: "addEntryButton"
-                        text: "Enter"
+                        text: qsTr("Enter")
                         enabled: entryAthlete.currentIndex >= 0
                         onClicked: {
                             if (page.competition.addEntry(entryAthlete.currentValue, relayBox.value,
@@ -163,8 +166,8 @@ Item {
                         required property var modelData
                         width: ListView.view.width
                         padding: 4
-                        text: "Relay " + modelData.relay + " · FP " + modelData.firingPoint + " · "
-                              + modelData.name + (modelData.state ? " · " + modelData.state : " · waiting")
+                        text: qsTr("Relay %1, firing point %2").arg(modelData.relay).arg(modelData.firingPoint)
+                              + " · " + modelData.name + " · " + Terms.sessionState(modelData.state)
                     }
                 }
             }

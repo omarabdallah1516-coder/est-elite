@@ -14,5 +14,6 @@
 | 7. Analytics and reports | Software | Report numbers match database queries | Done in tests: session statistics, CSV, Excel and PDF for sessions, qualification and final; totals checked against independent SQL |
 | 8. Validation | Both | Acceptance thresholds met on hardware or limits documented | Software side done (`VALIDATION.md`, `est-validate`, calibration uncertainty in the solver); hardware validation waits for a real target |
 | 9. Delivery | Both | Clean install on fresh Windows 10 and 11 | Software side done: 9a calibration workflow (`est-calibrate`, `CALIBRATION_GUIDE.md`); 9b Windows installer and ZIP (CI installs silently, starts the app, uninstalls), `INSTALL.md`, `USER_MANUAL.md`, final limitations summary. Install on fresh Windows 10/11 PCs by a person still to do |
+| 10a. Arabic interface | Software | Every screen text in Arabic, right-to-left layout, switch at run time | Done: Arabic translation file, language switch in the window (remembered), mirrored layout with the target kept unmirrored, translation coverage test, Arabic UI test, Arabic start check in CI. Review of the Arabic terms by an official still to do |
 
 Priority: air pistol first. Air rifle decimal scoring (0.125 mm) is a stretch goal.

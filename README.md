@@ -24,6 +24,7 @@ and 10 m Air Rifle.
 | Sessions, athletes, referee decisions | Implemented | Unit and end-to-end tests |
 | Competitions: start list, qualification ranking with tie-breaks, finals with eliminations | Implemented, rules **not verified** | Eight simulated targets run a qualification and a final in the tests |
 | Desktop app (Qt Quick): several stations, competition, live results | Implemented | UI tests drive the real QML offscreen |
+| Arabic interface, right to left | Implemented, translation not yet reviewed by a native-speaking official | Test checks every on-screen text has an Arabic entry; a UI test runs a session in Arabic and switches back |
 | Reports: PDF, Excel, CSV | Implemented | Totals checked against independent SQL; files read back independently |
 | Validation tools (`est-validate`) and validation report | Implemented | [VALIDATION.md](docs/VALIDATION.md) |
 | Windows installer (NSIS) and portable ZIP | Implemented | CI installs silently on Windows Server 2022, starts the app, uninstalls |

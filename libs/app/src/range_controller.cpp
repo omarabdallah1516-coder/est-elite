@@ -18,8 +18,10 @@ std::shared_ptr<data::Database> open_database(const RangeController::Options& o)
 
 RangeController::RangeController(Options options, QObject* parent)
     : QObject(parent), options_(std::move(options)), db_(open_database(options_)) {
+    language_.setCode(options_.language);
+    connect(&language_, &Language::changed, this, &RangeController::retranslate);
     if (options_.discovery_port != 0 && !discovery_.start(options_.discovery_port)) {
-        discovery_problem_ = QStringLiteral("discovery unavailable on UDP port %1: %2")
+        discovery_problem_ = tr("discovery unavailable on UDP port %1: %2")
                                  .arg(options_.discovery_port)
                                  .arg(discovery_.errorString());
     }
@@ -48,7 +50,7 @@ int RangeController::addStation() {
     o.actor = options_.actor;
     o.nominal_sensor_half_mm = options_.nominal_sensor_half_mm;
     o.link = options_.link;
-    o.name = QStringLiteral("Station %1").arg(next_number_++);
+    o.number = next_number_++;
     o.database = db_;
     o.reports_directory = options_.reports_directory;
     o.discovery = &discovery_;
@@ -74,7 +76,7 @@ int RangeController::addStation() {
             if (other.get() != s && other->deviceName() == id) {
                 // Queued: this runs inside the link's own signal, which must not delete it.
                 // Queued events run before any later user action, so no session can start.
-                const QString reason = QStringLiteral("target %1 is already used by %2")
+                const QString reason = tr("target %1 is already used by %2")
                                            .arg(id, other->stationName());
                 // Give the claim up at once, so the other station's own reconnect is not
                 // measured against this one before the queued refusal runs.
@@ -92,19 +94,19 @@ int RangeController::addStation() {
 
 bool RangeController::removeStation(int index) {
     if (index < 0 || index >= stationCount()) {
-        last_error_ = QStringLiteral("no station %1").arg(index + 1);
+        last_error_ = tr("no station %1").arg(index + 1);
         emit lastErrorChanged();
         return false;
     }
     StationController* s = stations_[static_cast<std::size_t>(index)].get();
     if (s->sessionState() == QStringLiteral("RUNNING") ||
         s->sessionState() == QStringLiteral("PAUSED")) {
-        last_error_ = QStringLiteral("%1 has a session in progress").arg(s->stationName());
+        last_error_ = tr("%1 has a session in progress").arg(s->stationName());
         emit lastErrorChanged();
         return false;
     }
     if (stationCount() == 1) {
-        last_error_ = QStringLiteral("the range needs at least one station");
+        last_error_ = tr("the range needs at least one station");
         emit lastErrorChanged();
         return false;
     }
@@ -123,6 +125,13 @@ bool RangeController::removeStation(int index) {
     owned->setParent(this);
     owned.release()->deleteLater();
     return true;
+}
+
+void RangeController::retranslate() {
+    for (const auto& s : stations_) {
+        s->retranslate();
+    }
+    competition_->refresh();  // final format text
 }
 
 void RangeController::propagateAthletes() {

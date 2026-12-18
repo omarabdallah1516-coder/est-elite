@@ -49,8 +49,11 @@ add_executable(est_device_tests
     device/device_test.cpp
     app/station_controller_test.cpp
     app/range_controller_test.cpp
+    app/language_test.cpp
     data/test_support.cpp)
 target_link_libraries(est_device_tests PRIVATE est::device est::app est::rules Qt6::Gui GTest::gtest)
+# The translation test reads the QML and application sources for their marked strings.
+target_compile_definitions(est_device_tests PRIVATE EST_SOURCE_DIR="${PROJECT_SOURCE_DIR}")
 est_set_warnings(est_device_tests)
 gtest_discover_tests(est_device_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60)
 
@@ -67,7 +70,8 @@ qt_add_resources(est_qml_tests "est_qml_tests_qml"
           ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/CorrectionDialog.qml
           ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/CompetitionPage.qml
           ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/ResultsPage.qml
-          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/FinalResults.qml)
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/FinalResults.qml
+          ${PROJECT_SOURCE_DIR}/apps/est-desktop/qml/Terms.js)
 target_link_libraries(est_qml_tests PRIVATE est::app Qt6::Gui Qt6::Qml Qt6::Quick GTest::gtest)
 est_set_warnings(est_qml_tests)
 gtest_discover_tests(est_qml_tests DISCOVERY_MODE PRE_TEST PROPERTIES TIMEOUT 60
